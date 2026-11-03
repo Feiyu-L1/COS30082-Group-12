@@ -10,3 +10,4 @@ scikit-learn
 matplotlib
 pyyaml
 tqdm
+gradio>=5        # UI only (app/app.py)

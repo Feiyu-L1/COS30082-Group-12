@@ -3,7 +3,7 @@
 > **v1** = initial model (before hyperparameter tuning).
 > Results: `results/v1/`. Checkpoint `best.pt` (112 MB, too big for git): download from the
 > [v1 release](https://github.com/Feiyu-L1/COS30082-Group-12/releases/tag/v1) and put it at
-> `runs/b2_convnextv2t_initial/best.pt` to evaluate it or start tuning from it.
+> `runs/b2_convnextv2t_initial/best.pt` to evaluate it, start tuning from it, or use it in the UI.
 
 A shared ConvNeXt V2-Tiny backbone (`convnextv2_tiny.fcmae_ft_in22k_in1k`, timm) with two
 linear heads: crop (55 classes) and disease (175 classes).
@@ -26,6 +26,7 @@ configs/baseline2_initial.yaml   all hyperparameters (initial config)
 scripts/prepare_cache.py         pre-resize images to 256 px short side (run once)
 src/train.py                     training
 src/evaluate.py                  full evaluation of a checkpoint
+app/app.py                       user interface (Gradio)
 src/model.py  src/data.py  src/engine.py  src/metrics.py
 runs/<run_name>/                 config.yaml, history.csv, best.pt, last.pt, eval/
 ```
@@ -67,6 +68,46 @@ python -m src.evaluate --ckpt runs/b2_convnextv2t_initial/best.pt
 - `cm_seen_composition.{csv,png}`: required confusion matrix on the seen test set (323 classes)
 - `cm_seen_crop.{csv,png}` and `cm_seen_disease.csv`
 - `unseen_per_class.csv`: accuracy for each of the 10 unseen compositions
+
+## User interface (assignment Section 4)
+
+```bash
+pip install gradio
+python -m app.app
+```
+
+Then open the URL it prints (default http://localhost:7860, or the next free port). The page has:
+
+- **Model selector:**
+  - A dropdown lists every `*.pt` under `runs/`. `best.pt` entries show their HM@1.
+  - Below it, the selected model's backbone, epoch and test metrics are shown.
+  - Selecting a model re-predicts the current image. A model loads on first selection (a progress
+    bar shows while its training images are indexed); after that, switching is instant.
+  - **🔄 Refresh list** picks up checkpoints trained after the UI was started.
+  - Options:
+    - `--default <path>`: model selected at startup
+    - `--ckpt <path>`: add a checkpoint outside `runs/`; can be repeated
+    - `--runs-dir <dir>`: folder scanned for checkpoints
+- **Input:** upload or drag in a leaf photo, or click one of the 8 example test images.
+  Four examples come from seen compositions and four from unseen ones.
+- **Output:**
+  - Top-5 crop–disease classes with probabilities. Combinations that never occur in training
+    are tagged `[unseen combination]`.
+  - Crop Top-3 and disease Top-3.
+  - A warning when confidence is below 30%.
+- **Matching training images:**
+  - The 8 nearest training images in the model's feature space (cosine similarity).
+  - 8 training examples of the predicted class. If the predicted class is an unseen
+    combination, it shows training images of the same crop and of the same disease instead.
+
+On first start, features for the 8000 training images are computed and cached as
+`<ckpt>_train_feats.npy`, which takes about 2 min on Mac. After that, startup takes a few seconds
+and one prediction takes under 0.1 s.
+
+The selector supports checkpoints saved by `src/train.py`: a two-head `MultiTaskNet` with any
+timm backbone, so tuned Baseline 2 runs (v2, …) work directly. A model with a different
+architecture (e.g. the group's proposed approach) needs a small loader class in `app/app.py`
+that provides the same `__call__` outputs.
 
 ## Initial results (Mac M1 Pro, `configs/baseline2_initial.yaml`, best epoch 11 by HM@1)
 
