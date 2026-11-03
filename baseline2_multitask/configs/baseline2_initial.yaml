@@ -1,0 +1,52 @@
+# Baseline 2 — multi-task CNN (shared backbone, crop head + disease head)
+# Initial configuration. Hyperparameter tuning: copy this file and edit values;
+# no code changes needed. Any key can also be overridden on the command line:
+#   python -m src.train --config configs/baseline2_initial.yaml train.lr=5e-4 loss.lambda_disease=1.5
+
+run_name: b2_convnextv2t_initial
+seed: 42
+output_dir: runs
+device: auto                       # auto = cuda > mps > cpu
+amp: auto                          # mixed precision; auto = on for cuda, off for mps/cpu
+
+data:
+  root: data/DPD_Small
+  image_dir: data/cache_256        # pre-resized images (scripts/prepare_cache.py); falls back to DPD_Small_dataset
+  train_csv: DPD_Small_train.csv
+  val_csv: [DPD_Small_test_seen.csv, DPD_Small_test_unseen.csv]   # validation set = test set (team decision)
+  img_size: 224
+  num_workers: 6
+  batch_size: 32
+
+augment:
+  rrc_scale: [0.6, 1.0]            # RandomResizedCrop scale range
+  hflip: 0.5
+  vflip: 0.0
+  rotation: 15                     # degrees
+  color_jitter: 0.2                # brightness/contrast/saturation; 0 disables
+
+model:
+  backbone: convnextv2_tiny.fcmae_ft_in22k_in1k
+  pretrained: true
+  drop_rate: 0.2                   # dropout before each head
+  drop_path_rate: 0.1              # stochastic depth inside backbone
+
+loss:
+  lambda_crop: 1.0
+  lambda_disease: 1.0
+  label_smoothing: 0.1
+
+train:
+  # Transfer-learning schedule:
+  #   stage 1 (warmup_frozen_epochs): backbone frozen, only the two heads train
+  #   stage 2: full fine-tuning, backbone lr = lr * backbone_lr_mult
+  warmup_frozen_epochs: 2
+  epochs: 15                       # total, including frozen epochs
+  lr: 1.0e-3                       # head learning rate
+  backbone_lr_mult: 0.1
+  weight_decay: 0.05
+  warmup_epochs: 1                 # linear lr warmup at the start of stage 2, then cosine decay
+  min_lr: 1.0e-6
+  grad_clip: 1.0
+  select_metric: hm_top1           # checkpoint selection metric (on val set)
+  max_steps_per_epoch: null        # set small for smoke tests

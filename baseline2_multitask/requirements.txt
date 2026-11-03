@@ -1,0 +1,12 @@
+# Windows + NVIDIA GPU: install torch/torchvision first from the CUDA index, e.g.
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
+# then: pip install -r requirements.txt
+torch>=2.4
+torchvision
+timm>=1.0
+pandas
+numpy
+scikit-learn
+matplotlib
+pyyaml
+tqdm
