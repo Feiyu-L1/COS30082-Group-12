@@ -1,0 +1,30 @@
+{
+  "checkpoint": "runs/b2_convnextv2t_initial_win/best.pt",
+  "epoch": 2,
+  "selection": "raw",
+  "tta": true,
+  "temp": {
+    "crop": 0.3,
+    "disease": 2.6
+  },
+  "seen/crop_top1": 0.871,
+  "seen/crop_top5": 0.968,
+  "seen/disease_top1": 0.5825,
+  "seen/disease_top5": 0.8555,
+  "seen/comp_top1": 0.567,
+  "seen/comp_top5": 0.846,
+  "unseen/crop_top1": 0.7417127071823204,
+  "unseen/crop_top5": 0.8977900552486188,
+  "unseen/disease_top1": 0.0925414364640884,
+  "unseen/disease_top5": 0.2610497237569061,
+  "unseen/comp_top1": 0.08149171270718232,
+  "unseen/comp_top5": 0.30179558011049723,
+  "hm_top1": 0.1425023641769682,
+  "hm_top5": 0.44488594519400626,
+  "tuned/seen/comp_top1": 0.564,
+  "tuned/seen/comp_top5": 0.831,
+  "tuned/unseen/comp_top1": 0.09461325966850828,
+  "tuned/unseen/comp_top5": 0.3425414364640884,
+  "tuned/hm_top1": 0.16204313432710615,
+  "tuned/hm_top5": 0.4851161192216976
+}

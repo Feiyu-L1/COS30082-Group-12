@@ -24,7 +24,7 @@ from .model import MultiTaskNet
 from .train import build_loaders
 from .utils import get_device, use_amp
 
-TEMP_GRID = (0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.2, 1.5, 1.8, 2.2)
+TEMP_GRID = (0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.2, 1.5, 1.8, 2.2, 2.6, 3.0, 3.5)
 
 
 def tune_composition_temperature(preds, comps, comp_ids, grid=TEMP_GRID):
@@ -49,7 +49,7 @@ def tune_composition_temperature(preds, comps, comp_ids, grid=TEMP_GRID):
                 cl = ls_c[s][:, comp_crop] + ls_d[s][:, comp_disease]
                 for k, c in topk_correct(cl, target).items():
                     m[f"{s}/comp_top{k}"] = c / len(target)
-            if "seen" in m and "unseen" in m:
+            if "seen/comp_top1" in m and "unseen/comp_top1" in m:
                 for k in (1, 5):
                     m[f"hm_top{k}"] = harmonic_mean(m[f"seen/comp_top{k}"], m[f"unseen/comp_top{k}"])
             if best is None or m["hm_top1"] > best[0]["hm_top1"]:
