@@ -51,6 +51,8 @@ def build_transforms(cfg, mean, std, train):
         cj = a["color_jitter"]
         tf.append(T.ColorJitter(cj, cj, cj))
     tf += [T.ToTensor(), T.Normalize(mean, std)]
+    if a.get("random_erasing"):  # after normalisation, on the tensor
+        tf.append(T.RandomErasing(p=float(a["random_erasing"]), value="random"))
     return T.Compose(tf)
 
 

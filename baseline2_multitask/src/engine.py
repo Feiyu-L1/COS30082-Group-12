@@ -7,8 +7,11 @@ from .model import composition_logits
 
 
 @torch.no_grad()
-def predict(model, loader, device, comp_crop, comp_disease, amp=False):
-    """Run the model over a loader; returns logits (crop, disease, comp) and targets on CPU."""
+def predict(model, loader, device, comp_crop, comp_disease, amp=False, tta=False):
+    """Run the model over a loader; returns logits (crop, disease, comp) and targets on CPU.
+
+    tta=True averages the logits of the image and its horizontal flip.
+    """
     model.eval()
     outs = {k: [] for k in ("crop_logits", "disease_logits", "comp_logits",
                             "crop", "disease", "comp")}
@@ -16,6 +19,9 @@ def predict(model, loader, device, comp_crop, comp_disease, amp=False):
         x = x.to(device, non_blocking=True)
         with torch.autocast(device.type, enabled=amp):
             lc, ld = model(x)
+            if tta:
+                lc2, ld2 = model(torch.flip(x, dims=[3]))
+                lc, ld = (lc + lc2) / 2, (ld + ld2) / 2
         lc, ld = lc.float(), ld.float()
         outs["crop_logits"].append(lc.cpu())
         outs["disease_logits"].append(ld.cpu())
@@ -42,11 +48,11 @@ def split_metrics(pred, comp_ids):
     return m
 
 
-def evaluate(model, loaders, device, comp_crop, comp_disease, comp_ids, amp=False):
+def evaluate(model, loaders, device, comp_crop, comp_disease, comp_ids, amp=False, tta=False):
     """loaders: {"seen": DataLoader, "unseen": DataLoader}. Returns flat metric dict + raw preds."""
     metrics, preds = {}, {}
     for split, loader in loaders.items():
-        p = predict(model, loader, device, comp_crop, comp_disease, amp)
+        p = predict(model, loader, device, comp_crop, comp_disease, amp, tta=tta)
         preds[split] = p
         for k, v in split_metrics(p, comp_ids).items():
             metrics[f"{split}/{k}"] = v

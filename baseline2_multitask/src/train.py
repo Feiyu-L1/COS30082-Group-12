@@ -16,7 +16,9 @@ from tqdm import tqdm
 
 from .config import load_config, save_config
 from .data import DPDDataset, build_transforms, label_space, read_csv, resolve_image_dir
+from .ema import ModelEma
 from .engine import evaluate
+from .mixup import mixup_cutmix
 from .model import MultiTaskNet
 from .utils import default_workers, get_device, seed_everything, use_amp
 
@@ -109,6 +111,9 @@ def main():
         steps_per_epoch = min(steps_per_epoch, t["max_steps_per_epoch"])
 
     history, best, step = [], -1.0, 0
+    ema = ModelEma(model, decay=t["ema_decay"]) if t.get("ema_decay") else None
+    mixup_alpha = t.get("mixup_alpha", 0.0)  # 0 disables MixUp/CutMix
+    cutmix_prob = t.get("cutmix_prob", 0.5)
     for epoch in range(t["epochs"]):
         frozen = epoch < t["warmup_frozen_epochs"]
         model.set_backbone_trainable(not frozen)
@@ -126,10 +131,16 @@ def main():
             for g in optimizer.param_groups:
                 g["lr"] = base_lr * g["lr_mult"]
             x, yc, yd = x.to(device, non_blocking=True), yc.to(device), yd.to(device)
+            if mixup_alpha:
+                x, yc, yc2, yd, yd2, lam = mixup_cutmix(x, yc, yd, mixup_alpha, cutmix_prob)
             with torch.autocast(device.type, enabled=amp):
                 lc, ld = model(x)
-                loss_c = criterion(lc.float(), yc)
-                loss_d = criterion(ld.float(), yd)
+                if mixup_alpha:
+                    loss_c = lam * criterion(lc.float(), yc) + (1 - lam) * criterion(lc.float(), yc2)
+                    loss_d = lam * criterion(ld.float(), yd) + (1 - lam) * criterion(ld.float(), yd2)
+                else:
+                    loss_c = criterion(lc.float(), yc)
+                    loss_d = criterion(ld.float(), yd)
                 loss = l["lambda_crop"] * loss_c + l["lambda_disease"] * loss_d
             optimizer.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()
@@ -138,6 +149,8 @@ def main():
                 nn.utils.clip_grad_norm_(model.parameters(), t["grad_clip"])
             scaler.step(optimizer)
             scaler.update()
+            if ema is not None:
+                ema.update(model)
             step += 1
             sums["loss"] += loss.item()
             sums["loss_crop"] += loss_c.item()
@@ -149,22 +162,35 @@ def main():
                **{f"train/{k}": v / n for k, v in sums.items()}}
         metrics, _ = evaluate(model, val_loaders, device, comp_crop, comp_disease, comp_ids, amp)
         row.update(metrics)
+        # EMA shadow weights: evaluated alongside the raw model; the better of the
+        # two (by select_metric) becomes the epoch's candidate for best.pt.
+        sel_weights, sel_metrics, sel_tag = model, metrics, "raw"
+        if ema is not None:
+            ema_metrics, _ = evaluate(ema.module, val_loaders, device, comp_crop, comp_disease, comp_ids, amp)
+            for k, v in ema_metrics.items():
+                row[f"ema/{k}"] = v
+            if ema_metrics.get(t["select_metric"], -1) > metrics.get(t["select_metric"], -1):
+                sel_weights, sel_metrics, sel_tag = ema.module, ema_metrics, "ema"
         row["epoch_time_s"] = round(time.time() - t0, 1)
         history.append(row)
         pd.DataFrame(history).to_csv(os.path.join(run_dir, "history.csv"), index=False)
 
-        score = row.get(t["select_metric"], -1)
+        score = sel_metrics.get(t["select_metric"], -1)
         print(f"epoch {epoch + 1}: loss={row['train/loss']:.3f} "
-              f"seen comp@1={row.get('seen/comp_top1', 0):.4f} "
-              f"unseen comp@1={row.get('unseen/comp_top1', 0):.4f} "
-              f"HM@1={row.get('hm_top1', 0):.4f} ({row['epoch_time_s']}s)")
-        ckpt = {"model": model.state_dict(), "config": cfg, "epoch": epoch + 1, "metrics": metrics}
-        torch.save(ckpt, os.path.join(run_dir, "last.pt"))
+              f"seen comp@1={sel_metrics.get('seen/comp_top1', 0):.4f} "
+              f"unseen comp@1={sel_metrics.get('unseen/comp_top1', 0):.4f} "
+              f"HM@1={sel_metrics.get('hm_top1', 0):.4f} "
+              + (f"[raw {metrics.get('hm_top1', 0):.4f} | ema {row.get('ema/hm_top1', 0):.4f}] " if ema else "")
+              + f"({row['epoch_time_s']}s)")
+        torch.save({"model": model.state_dict(), "config": cfg, "epoch": epoch + 1,
+                    "metrics": metrics, "selection": "raw"}, os.path.join(run_dir, "last.pt"))
         if score > best:
             best = score
+            ckpt = {"model": sel_weights.state_dict(), "config": cfg, "epoch": epoch + 1,
+                    "metrics": sel_metrics, "selection": sel_tag}
             torch.save(ckpt, os.path.join(run_dir, "best.pt"))
             with open(os.path.join(run_dir, "best_metrics.json"), "w") as f:
-                json.dump({"epoch": epoch + 1, **metrics}, f, indent=2)
+                json.dump({"epoch": epoch + 1, "selection": sel_tag, **sel_metrics}, f, indent=2)
 
     print(f"done. best {t['select_metric']}={best:.4f} -> {run_dir}/best.pt")
 

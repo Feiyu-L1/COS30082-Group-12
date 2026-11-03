@@ -1,6 +1,8 @@
 """Full evaluation of a trained checkpoint: Top-1/Top-5, harmonic mean, confusion matrices.
 
     python -m src.evaluate --ckpt runs/b2_convnextv2t_initial/best.pt
+    python -m src.evaluate --ckpt ... --tta            # horizontal-flip TTA
+    python -m src.evaluate --ckpt ... --tune-temp      # per-head temperatures for the comp score
 
 Outputs go to <run_dir>/eval/ next to the checkpoint.
 """
@@ -17,10 +19,42 @@ import torch
 
 from .data import label_space
 from .engine import evaluate
-from .metrics import confusion_matrix
+from .metrics import confusion_matrix, harmonic_mean, topk_correct
 from .model import MultiTaskNet
 from .train import build_loaders
 from .utils import get_device, use_amp
+
+TEMP_GRID = (0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.2, 1.5, 1.8, 2.2)
+
+
+def tune_composition_temperature(preds, comps, comp_ids, grid=TEMP_GRID):
+    """Grid-search (T_crop, T_disease) for the composition score log P(c/Tc)+log P(d/Td).
+
+    Temperature does not change either head's own top-k (softmax is monotone in the
+    logits), only the composition ranking, so only comp metrics are recomputed.
+    Selection metric: hm_top1, consistent with checkpoint selection.
+    """
+    comp_crop = torch.tensor(comps["crop"].values)
+    comp_disease = torch.tensor(comps["disease"].values)
+    per_split = {s: (p["crop_logits"], p["disease_logits"],
+                     torch.searchsorted(comp_ids, p["comp"]))
+                 for s, p in preds.items()}
+    best = None
+    for tc in grid:
+        ls_c = {s: torch.log_softmax(lc / tc, dim=1) for s, (lc, _, _) in per_split.items()}
+        for td in grid:
+            ls_d = {s: torch.log_softmax(ld / td, dim=1) for s, (_, ld, _) in per_split.items()}
+            m = {}
+            for s, (_, _, target) in per_split.items():
+                cl = ls_c[s][:, comp_crop] + ls_d[s][:, comp_disease]
+                for k, c in topk_correct(cl, target).items():
+                    m[f"{s}/comp_top{k}"] = c / len(target)
+            if "seen" in m and "unseen" in m:
+                for k in (1, 5):
+                    m[f"hm_top{k}"] = harmonic_mean(m[f"seen/comp_top{k}"], m[f"unseen/comp_top{k}"])
+            if best is None or m["hm_top1"] > best[0]["hm_top1"]:
+                best = (m, tc, td)
+    return best
 
 
 def plot_cm(cm, labels, title, path, normalize=True):
@@ -47,6 +81,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", required=True)
     ap.add_argument("--device", default="auto")
+    ap.add_argument("--tta", action="store_true", help="average logits over horizontal flips")
+    ap.add_argument("--tune-temp", action="store_true",
+                    help="grid-search per-head temperatures for the composition score")
     args = ap.parse_args()
 
     device = get_device(args.device)
@@ -69,9 +106,18 @@ def main():
     dcfg = model.backbone.pretrained_cfg
     _, val_loaders, _ = build_loaders(cfg, dcfg["mean"], dcfg["std"])
 
-    metrics, preds = evaluate(model, val_loaders, device, comp_crop, comp_disease, comp_ids, amp)
+    metrics, preds = evaluate(model, val_loaders, device, comp_crop, comp_disease, comp_ids, amp,
+                              tta=args.tta)
+    extra = {"checkpoint": args.ckpt, "epoch": ckpt.get("epoch"), "selection": ckpt.get("selection"),
+             "tta": args.tta}
+    if args.tune_temp:
+        tuned, tc, td = tune_composition_temperature(preds, comps, comp_ids)
+        print(f"best temperatures: crop={tc} disease={td}")
+        extra["temp"] = {"crop": tc, "disease": td}
+        for k, v in tuned.items():
+            metrics[f"tuned/{k}"] = v
     with open(os.path.join(out_dir, "metrics.json"), "w") as f:
-        json.dump({"checkpoint": args.ckpt, "epoch": ckpt.get("epoch"), **metrics}, f, indent=2)
+        json.dump({**extra, **metrics}, f, indent=2)
 
     # summary table (report-ready)
     rows = []
@@ -81,6 +127,12 @@ def main():
                          "top1": metrics[f"{split}/{task}_top1"], "top5": metrics[f"{split}/{task}_top5"]})
     rows.append({"split": "HM(seen,unseen)", "task": "comp",
                  "top1": metrics["hm_top1"], "top5": metrics["hm_top5"]})
+    if "tuned/hm_top1" in metrics:
+        for split in ("seen", "unseen"):
+            rows.append({"split": split, "task": "comp(tuned T)",
+                         "top1": metrics[f"tuned/{split}/comp_top1"], "top5": metrics[f"tuned/{split}/comp_top5"]})
+        rows.append({"split": "HM(seen,unseen)", "task": "comp(tuned T)",
+                     "top1": metrics["tuned/hm_top1"], "top5": metrics["tuned/hm_top5"]})
     summary = pd.DataFrame(rows)
     summary.to_csv(os.path.join(out_dir, "summary.csv"), index=False)
     print(summary.to_string(index=False, float_format=lambda v: f"{v * 100:.2f}"))
