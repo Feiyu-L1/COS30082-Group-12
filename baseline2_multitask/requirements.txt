@@ -11,3 +11,5 @@ matplotlib
 pyyaml
 tqdm
 gradio>=5        # UI only (app/app.py)
+ipykernel        # notebook only (baseline2.ipynb)
+nbconvert

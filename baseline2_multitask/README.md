@@ -27,6 +27,7 @@ scripts/prepare_cache.py         pre-resize images to 256 px short side (run onc
 src/train.py                     training
 src/evaluate.py                  full evaluation of a checkpoint
 app/app.py                       user interface (Gradio)
+baseline2.ipynb                  training log + results notebook
 src/model.py  src/data.py  src/engine.py  src/metrics.py
 runs/<run_name>/                 config.yaml, history.csv, best.pt, last.pt, eval/
 ```
@@ -68,6 +69,18 @@ python -m src.evaluate --ckpt runs/b2_convnextv2t_initial/best.pt
 - `cm_seen_composition.{csv,png}`: required confusion matrix on the seen test set (323 classes)
 - `cm_seen_crop.{csv,png}` and `cm_seen_disease.csv`
 - `unseen_per_class.csv`: accuracy for each of the 10 unseen compositions
+
+## Notebook (training log + results)
+
+`baseline2.ipynb` (this folder) records the training process and shows the results:
+dataset overview, config, training curves from `history.csv`, a fresh evaluation of `best.pt`
+(about 1.5 min on MPS), confusion matrices, unseen-composition error analysis and example
+predictions. It loads the logged run by default. Set `RUN_TRAINING = True` in section 3 to retrain.
+Open it with the `.venv` kernel, or re-run it headless:
+
+```bash
+python -m jupyter nbconvert --to notebook --execute --inplace baseline2.ipynb
+```
 
 ## User interface (assignment Section 4)
 
