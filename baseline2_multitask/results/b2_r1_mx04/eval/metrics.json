@@ -1,0 +1,30 @@
+{
+  "checkpoint": "runs/b2_r1_mx04/best.pt",
+  "epoch": 5,
+  "selection": "raw",
+  "tta": true,
+  "temp": {
+    "crop": 0.3,
+    "disease": 3.5
+  },
+  "seen/crop_top1": 0.903,
+  "seen/crop_top5": 0.976,
+  "seen/disease_top1": 0.652,
+  "seen/disease_top5": 0.9055,
+  "seen/comp_top1": 0.6355,
+  "seen/comp_top5": 0.8935,
+  "unseen/crop_top1": 0.75,
+  "unseen/crop_top5": 0.8784530386740331,
+  "unseen/disease_top1": 0.0787292817679558,
+  "unseen/disease_top5": 0.2479281767955801,
+  "unseen/comp_top1": 0.0738950276243094,
+  "unseen/comp_top5": 0.2610497237569061,
+  "hm_top1": 0.1323953177752423,
+  "hm_top5": 0.40405003505229137,
+  "tuned/seen/comp_top1": 0.6365,
+  "tuned/seen/comp_top5": 0.8805,
+  "tuned/unseen/comp_top1": 0.0835635359116022,
+  "tuned/unseen/comp_top5": 0.30248618784530384,
+  "tuned/hm_top1": 0.14773193740576912,
+  "tuned/hm_top5": 0.45028266793697935
+}

@@ -68,7 +68,13 @@ LABEL = {"v1": "v1 (Mac, initial)", "b2_convnextv2t_initial": "v1 + TTA + tuned 
          "b2_r1_lamd2": "R1 + lambda_disease=2.0",
          "b2_r1_mx01": "R1 + mixup_alpha=0.1",
          "b2_r1_mx04": "R1 + mixup_alpha=0.4",
-         "b2_r1_selhm5": "R1, select ckpt by HM@5"}
+         "b2_r1_selhm5": "R1, select ckpt by HM@5",
+         "b2_r1_ema85": "R1 + ema_decay=0.9985",
+         "b2_r1_ema995": "R1 + ema_decay=0.9995",
+         "b2_r1_ls005": "R1 + label_smoothing=0.05",
+         "b2_r1_ls015": "R1 + label_smoothing=0.15",
+         "b2_r1_blr005": "R1 + backbone_lr_mult=0.05",
+         "b2_r1_blr02": "R1 + backbone_lr_mult=0.2"}
 def label(name):
     return LABEL.get(name, name)
 
