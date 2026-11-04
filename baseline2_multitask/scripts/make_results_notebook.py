@@ -19,21 +19,22 @@ MD, CODE = "markdown", "code"
 
 cells = []
 
-cells.append((MD, """# Baseline 2 — 结果汇总（作业要求指标）
+cells.append((MD, """# Baseline 2 — Results Summary (assignment-required metrics)
 
 **COS30082 · Unseen Plant Disease Identification · Baseline 2 (multi-task CNN, ConvNeXtV2-Tiny backbone)**
 
-作业（§3.3 System Evaluation）要求的指标，本 notebook 全部给出：
+Everything the assignment requires (§3.3 System Evaluation) is in this notebook:
 
-| 要求 | 对应章节 |
+| Requirement | Section |
 |---|---|
 | Top-1 / Top-5 accuracy | §1 |
-| Harmonic mean（seen 与 unseen comp 准确率之间） | §2 |
-| Confusion matrix（seen 测试集） | §4 |
+| Harmonic mean (between seen and unseen comp accuracy) | §2 |
+| Confusion matrix (seen test set) | §4 |
 
-模型变体：**v1 (Mac)** = 队友 M1 Pro 上的初始结果（git 提交）；**v1+TTA+T** = 同一 checkpoint 加
-水平翻转 TTA 与逐头温度校准（免训练）；**initial_win (R0)** = 同初始配置在 Windows/RTX4060 上的
-参考复跑；**r1** = 训练配方升级版（MixUp/CutMix + EMA + RandomErasing + 30ep + bs64）。
+Model variants: **v1 (Mac)** = initial result from a teammate's M1 Pro (committed to git);
+**v1+TTA+T** = the same checkpoint with horizontal-flip TTA and per-head temperature calibration
+(no retraining); **initial_win (R0)** = the initial config re-run on Windows/RTX 4060 as the
+fair reference; **r1** = recipe-tuned version (MixUp/CutMix + EMA + RandomErasing + 30 epochs).
 """))
 
 cells.append((CODE, """import glob, json, os
@@ -63,7 +64,11 @@ LABEL = {"v1": "v1 (Mac, initial)", "b2_convnextv2t_initial": "v1 + TTA + tuned 
          "b2_convnextv2t_initial_win": "R0: initial cfg (Win), best ckpt @ep2",
          "b2_convnextv2t_initial_win_last": "R0: initial cfg (Win), final epoch 15",
          "b2_convnextv2t_r1": "R1: recipe (Win), best ckpt @ep3",
-         "b2_convnextv2t_r1_last": "R1: recipe (Win), final epoch 30"}
+         "b2_convnextv2t_r1_last": "R1: recipe (Win), final epoch 30",
+         "b2_r1_lamd2": "R1 + lambda_disease=2.0",
+         "b2_r1_mx01": "R1 + mixup_alpha=0.1",
+         "b2_r1_mx04": "R1 + mixup_alpha=0.4",
+         "b2_r1_selhm5": "R1, select ckpt by HM@5"}
 def label(name):
     return LABEL.get(name, name)
 
@@ -74,7 +79,7 @@ for n, r in runs.items():
     tta = " TTA" if r["metrics"].get("tta") else ""
     print(f"  - {label(n):45s} epoch {ep} {sel}{tta}")"""))
 
-cells.append((MD, "## 1. Top-1 / Top-5 准确率（作业要求）\n各 run 在 seen / unseen 测试集上三个任务的 Top-1 / Top-5。`comp(T)` 为温度校准后的组合预测。"))
+cells.append((MD, "## 1. Top-1 / Top-5 accuracy (required)\nTop-1 / Top-5 of the three tasks on the seen / unseen test sets for every run. `comp(T)` is the composition prediction after temperature calibration."))
 cells.append((CODE, """rows = []
 for n, r in runs.items():
     m = r["metrics"]
@@ -91,7 +96,7 @@ for n, r in runs.items():
 df = pd.DataFrame(rows)
 df.style.format({"top1": "{:.2f}", "top5": "{:.2f}"}).hide(axis="index")"""))
 
-cells.append((MD, "## 2. Harmonic Mean（seen 与 unseen comp 准确率的调和平均，作业要求）"))
+cells.append((MD, "## 2. Harmonic mean of seen vs unseen composition accuracy (required)"))
 cells.append((CODE, """rows = []
 for n, r in runs.items():
     m = r["metrics"]
@@ -111,7 +116,7 @@ for c in ax.containers:
     ax.bar_label(c, fmt="%.2f", fontsize=8)
 ax.legend(loc="lower right", fontsize=8); plt.tight_layout(); plt.show()"""))
 
-cells.append((MD, "## 3. 训练曲线（每个 epoch 的验证集指标）"))
+cells.append((MD, "## 3. Training curves (validation metrics per epoch)"))
 cells.append((CODE, """hist_runs = {n: r for n, r in runs.items() if os.path.exists(r["history"])}
 fig, axes = plt.subplots(1, 3, figsize=(14, 3.2))
 for n, r in hist_runs.items():
@@ -129,10 +134,10 @@ for ax, t in zip(axes, ["HM@1", "seen comp@1", "unseen comp@1"]):
     ax.set_title(t); ax.set_xlabel("epoch"); ax.grid(alpha=.25)
 axes[0].legend(fontsize=7); plt.tight_layout(); plt.show()"""))
 
-cells.append((MD, """## 4. Confusion Matrix（seen 测试集，作业要求）
+cells.append((MD, """## 4. Confusion matrix (seen test set, required)
 
-完整 323×323 行归一化混淆矩阵（PNG，原图存于各 run 的 `eval/cm_seen_composition.png`），
-下面同时给出 top-25 最常见的混淆对。"""))
+Full 323×323 row-normalised confusion matrices (PNG; the original files live in each run's
+`eval/cm_seen_composition.png`), followed by the top-25 most frequent confusion pairs."""))
 cells.append((CODE, """for n, r in runs.items():
     png = os.path.join(r["dir"], "eval", "cm_seen_composition.png")
     if not os.path.exists(png):
@@ -157,7 +162,7 @@ if frames:
     top["rate"] = (100*top["rate"]).round(1)
     top.sort_values("rate", ascending=False).head(25).style.hide(axis="index")"""))
 
-cells.append((MD, "## 5. Unseen 10 个组合的逐类准确率"))
+cells.append((MD, "## 5. Per-class accuracy of the 10 unseen compositions"))
 cells.append((CODE, """frames = []
 for n, r in runs.items():
     f = os.path.join(r["dir"], "eval", "unseen_per_class.csv")
@@ -169,12 +174,12 @@ for n, r in runs.items():
     frames.append(pd.concat([d["n"], s], axis=1))
 if frames:
     tbl = pd.concat(frames, axis=1)
-    print("每格 = top-1 准确率 %（n = 该类测试图数）")
+    print("Each cell = (top-1) accuracy % (n = number of test images of this class)")
     display(tbl.sort_index().style.format(precision=1))
 else:
     print("no unseen_per_class.csv found")"""))
 
-cells.append((MD, "## 6. 报告用汇总表（comp = crop×disease 组合预测）"))
+cells.append((MD, "## 6. Report-ready summary table (comp = crop×disease composition prediction)"))
 cells.append((CODE, """rows = []
 for n, r in runs.items():
     m = r["metrics"]
@@ -189,7 +194,7 @@ for n, r in runs.items():
             row[f"HM@5{pre}"] = round(100*m[f"{tag}hm_top5"], 2)
     rows.append(row)
 summary = pd.DataFrame(rows).set_index("model")
-print("作业要求：Top-1/Top-5 + HM + seen 混淆矩阵（§4）")
+print("Assignment requirements: Top-1/Top-5 + HM + seen confusion matrix (§4)")
 summary"""))
 
 

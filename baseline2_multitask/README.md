@@ -229,7 +229,8 @@ Each run's `history.csv` has per-epoch metrics, so runs can be compared directly
   processes, set `data.num_workers=0`.
 - **16 GB RAM with no page file** (the tuning machine): run training with `data.num_workers=2`
   and do not run evaluations/notebooks at the same time, or DLL loading fails with
-  `WinError 1455 页面文件太小`. With workers=2 a full run stays comfortably inside memory.
+  `WinError 1455` ("the paging file is too small for this operation to be completed"). With
+  workers=2 a full run stays comfortably inside memory.
 - **RTX 4060 Laptop 8 GB**: batch 48 works but hits the power cap (~83 W, ~85 °C) and runs
   ~5× slower per epoch than batch 32 (2.2 s/it vs 3.5 it/s). Batch 32 is the sweet spot;
   batch 64 OOMs with the display using ~1.4 GB of VRAM.
