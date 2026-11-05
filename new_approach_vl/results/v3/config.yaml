@@ -1,0 +1,57 @@
+version: v3
+run_name: vl_v3_unseen_bias
+seed: 42
+output_dir: runs
+device: auto
+amp: auto
+data:
+  root: data/DPD_Small
+  image_dir: data/cache_256
+  train_csv: DPD_Small_train.csv
+  val_csv:
+  - DPD_Small_test_seen.csv
+  - DPD_Small_test_unseen.csv
+  img_size: 224
+  num_workers: 6
+  batch_size: 32
+augment:
+  rrc_scale:
+  - 0.6
+  - 1.0
+  hflip: 0.5
+  vflip: 0.0
+  rotation: 15
+  color_jitter: 0.2
+model:
+  backbone: convnextv2_tiny.fcmae_ft_in22k_in1k
+  pretrained: true
+  drop_rate: 0.2
+  drop_path_rate: 0.1
+vl:
+  text_emb: configs/text_emb/ViT-B-16_openai.npz
+  text_source: clip
+  crop_key: crop
+  disease_key: dis_desc
+  comp_key: comp_desc
+  center: true
+  compose: mlp
+  composer_hidden: 1024
+  learn_residual: true
+  residual_weight: 1.0
+  init_scale: 14.285714
+loss:
+  label_smoothing: 0.1
+  logit_adjust_tau: 0.0
+train:
+  warmup_frozen_epochs: 2
+  epochs: 15
+  lr: 0.001
+  backbone_lr_mult: 0.1
+  weight_decay: 0.05
+  warmup_epochs: 1
+  min_lr: 1.0e-06
+  grad_clip: 1.0
+  select_metric: hm_top1
+  max_steps_per_epoch: null
+eval:
+  unseen_bias_from: runs/vl_v3_proxy_pseudo_unseen/history.csv

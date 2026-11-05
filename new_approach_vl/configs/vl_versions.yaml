@@ -1,0 +1,30 @@
+# Version history of the proposed method. Each version changes ONE thing relative to its parent,
+# so differences in results can be attributed to that change. vl.ipynb reads this file.
+#   config : training config (its run_name decides the run directory under runs/)
+#   parent : the version it is compared against
+#   change : what is new in this version
+#
+# SELECTED FINAL VERSION: v1.1 (chosen 2026-11-05). Best HM@1 30.35 vs v1.2 28.16 (a tie, <3 pts);
+# v1.2 wins HM@5 (+3.3) but v1.1 also leads at the last epoch (+4.0), so HM@1 robustness decided.
+v1:
+  config: configs/vl_initial.yaml
+  parent: null
+  change: "Initial: frozen CLIP text vectors (crop + disease description), MLP composer, CE over seen compositions"
+v1.1:
+  config: configs/vl_v1.1.yaml
+  parent: v1
+  change: "+ logit adjustment (tau = 1): training-only log-prior offset against long tail and seen bias"
+v1.2:
+  config: configs/vl_v1.2.yaml
+  parent: v1.1
+  change: "logit adjustment weakened, tau 1.0 -> 0.5 (v1.1 gained HM@1 but lost seen and Top-5 accuracy)"
+v2:
+  config: configs/vl_v2.yaml
+  parent: v1.1
+  change: "+ attribute-marginal loss (attr_weight = 0.5): CE on crop and disease marginals over all 333 comps, so unseen comps get gradient via shared crop / disease"
+  result: "rejected: best HM@1 17.58 (epoch 1) vs v1.1 30.35. Once crop is predicted confidently, the crop CE gives almost no push-up, while the disease CE pushes every wrong-disease comp of that crop down, unseen ones included (and vice versa), so unseen comps are suppressed."
+v3:
+  config: configs/vl_v3.yaml
+  proxy: configs/vl_v3_proxy.yaml
+  parent: v1
+  change: "v1 + unseen bias b at test time, b chosen on a pseudo-unseen split of the training set (proxy run), never on the test set"
