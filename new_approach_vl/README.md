@@ -3,7 +3,9 @@
 > Versions v1, v1.1, v1.2, v2, v3, v4a, v4b, v4c, v4a.1 and v4a.2. **Final version: v4a.2.**
 > Per-version results (history, best metrics, config, calibration) are in `results/<version>/`;
 > v4a.1 and v4a.2 also have the full evaluation (`eval/`: Top-1/5 summary, seen confusion matrices, per-class
-> unseen accuracy, robustness). Checkpoints (`*.pt`, ~115 MB each) are not committed.
+> unseen accuracy, robustness). Checkpoints (`*.pt`, ~115 MB each) are not committed; the final
+> v4a.2 checkpoint is in the [vl-v4a.2 release](https://github.com/Feiyu-L1/COS30082-Group-12/releases/tag/vl-v4a.2)
+> (`vl_v4a.2_best.pt`): save it as `runs/vl_v4a.2_unseen_bias/best.pt` to run `vl_evaluate` or the UI.
 > `vl.ipynb` is executed and shows every result, figure and confusion matrix.
 
 ## Setup
