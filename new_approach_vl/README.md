@@ -191,8 +191,18 @@ The script prints each disease's nearest neighbours in the text space:
 
 This motivates using the descriptions.
 
-Note: the Gradio UI (`app/app.py`) only loads `MultiTaskNet` checkpoints. Selecting a `vl_*` run
-there needs a small loader for `VLCompNet`.
+## User interface (`app/app.py`)
+
+```bash
+python -m app.app --port 7861     # every checkpoint under runs/ is selectable; default: v4a.1
+```
+
+Upload a leaf image: the UI shows the Top-5 crop–disease classes (unseen ones are tagged), the crop and
+disease Top-3, the most similar training images and training examples of the predicted class. It loads
+both Baseline 2 (`MultiTaskNet`) and proposed-method (`VLCompNet`) checkpoints. For the proposed
+method it applies the checkpoint's unseen bias b (v4a.1: 3.90), so its predictions match `vl_evaluate`
+exactly (checked on 120 test images). This copy needs this folder's `src/` (it imports `vl_*.py`);
+`../baseline2_multitask/app/` is the Baseline 2-only version.
 
 ## Seen/unseen calibration (any checkpoint)
 
