@@ -2,9 +2,9 @@
 
     python scripts/build_multi_desc_embeddings.py
 
-Reads the existing text-vector file (configs/text_emb/ViT-B-16_openai.npz) and the extra descriptions
-(configs/vl_descriptions_extra.json, two per disease), and writes a NEW file
-configs/text_emb/ViT-B-16_openai_multi.npz that holds every array of the old file unchanged plus
+Reads the existing text-vector file (../inputs/text_emb/ViT-B-16_openai.npz) and the extra descriptions
+(../inputs/vl_descriptions_extra.json, two per disease), and writes a NEW file
+../inputs/text_emb/ViT-B-16_openai_multi.npz that holds every array of the old file unchanged plus
 
     dis_multi  [175, D]  mean over {original desc, extra desc 1, extra desc 2} x the 3 desc templates
 
@@ -32,11 +32,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="ViT-B-16")
     ap.add_argument("--pretrained", default="openai")
-    ap.add_argument("--root", default="data/DPD_Small")
-    ap.add_argument("--desc", default="configs/vl_descriptions.json")
-    ap.add_argument("--extra", default="configs/vl_descriptions_extra.json")
-    ap.add_argument("--base", default="configs/text_emb/ViT-B-16_openai.npz")
-    ap.add_argument("--out", default="configs/text_emb/ViT-B-16_openai_multi.npz")
+    ap.add_argument("--root", default="../data/DPD_Small")
+    ap.add_argument("--desc", default="../inputs/vl_descriptions.json")
+    ap.add_argument("--extra", default="../inputs/vl_descriptions_extra.json")
+    ap.add_argument("--base", default="../inputs/text_emb/ViT-B-16_openai.npz")
+    ap.add_argument("--out", default="../inputs/text_emb/ViT-B-16_openai_multi.npz")
     args = ap.parse_args()
 
     import open_clip

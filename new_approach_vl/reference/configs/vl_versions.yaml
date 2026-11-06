@@ -54,5 +54,5 @@ v4a.2:
   config: configs/vl_v4a.2.yaml
   proxy: configs/vl_v4a.2_proxy.yaml
   parent: v4a.1
-  change: "disease vectors averaged over 3 visual descriptions (original + 2 extra per disease, configs/vl_descriptions_extra.json), proxy and main re-trained"
+  change: "disease vectors averaged over 3 visual descriptions (original + 2 extra per disease, ../inputs/vl_descriptions_extra.json), proxy and main re-trained"
   result: "selected: best HM@1 67.22 / HM@5 91.06 (v4a.1 65.09 / 89.85), last epoch 63.64 (62.90), AUC@1 54.4 (52.4), single seed"

@@ -28,8 +28,8 @@ def resize_one(args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--src", default="data/DPD_Small/DPD_Small_dataset")
-    ap.add_argument("--dst", default="data/cache_256")
+    ap.add_argument("--src", default="../data/DPD_Small/DPD_Small_dataset")
+    ap.add_argument("--dst", default="../data/cache_256")
     a = ap.parse_args()
     os.makedirs(a.dst, exist_ok=True)
     # keep original file names (incl. extension) so CSV paths resolve unchanged

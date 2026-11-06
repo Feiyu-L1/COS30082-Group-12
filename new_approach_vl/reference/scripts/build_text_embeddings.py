@@ -5,7 +5,7 @@ Run once (needs `open_clip_torch`; downloads the CLIP weights the first time):
     python scripts/build_text_embeddings.py
     python scripts/build_text_embeddings.py --model ViT-B-16 --pretrained laion2b_s34b_b88k
 
-Writes configs/text_emb/<model>_<pretrained>.npz with L2-normalised float32 arrays:
+Writes ../inputs/text_emb/<model>_<pretrained>.npz with L2-normalised float32 arrays:
     crop       [55, D]   crop names
     dis_name   [175, D]  disease names only
     dis_desc   [175, D]  disease name + visual description
@@ -62,9 +62,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="ViT-B-16")
     ap.add_argument("--pretrained", default="openai")
-    ap.add_argument("--root", default="data/DPD_Small")
-    ap.add_argument("--desc", default="configs/vl_descriptions.json")
-    ap.add_argument("--out_dir", default="configs/text_emb")
+    ap.add_argument("--root", default="../data/DPD_Small")
+    ap.add_argument("--desc", default="../inputs/vl_descriptions.json")
+    ap.add_argument("--out_dir", default="../inputs/text_emb")
     args = ap.parse_args()
 
     import open_clip

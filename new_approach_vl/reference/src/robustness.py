@@ -206,7 +206,7 @@ def main():
     ap.add_argument("--device", default="auto")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--workers", type=int, default=None)
-    ap.add_argument("--out", default="runs/robustness.csv")
+    ap.add_argument("--out", default="../runs/robustness.csv")
     args = ap.parse_args()
     device = get_device(args.device)
     df = pd.concat([evaluate_ckpt(c, device, args.seed, args.workers) for c in args.ckpt], ignore_index=True)

@@ -135,7 +135,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", nargs="+", required=True)
     ap.add_argument("--device", default="auto")
-    ap.add_argument("--plot", default="runs/calibration_curves.png")
+    ap.add_argument("--plot", default="../runs/calibration_curves.png")
     args = ap.parse_args()
     device = get_device(args.device)
 

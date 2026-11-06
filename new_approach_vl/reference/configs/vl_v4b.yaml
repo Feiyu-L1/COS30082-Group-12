@@ -1,25 +1,22 @@
-# Proposed method v2 = v1.1 (configs/vl_v1.1.yaml) + attribute-marginal loss. Only `version`,
-# `run_name` and `loss.attr_weight` differ from v1.1.
-# Why: in v1.1, 79% of unseen test images are still predicted as a seen composition, and unseen
-# disease@1 (27%) is far below unseen crop@1 (67%). The crop / disease scores are marginals over
-# all 333 compositions, so a CE on them gives the unseen compositions a positive gradient through
-# the crop and the disease they share with seen ones (names only, no unseen images).
+# v4b = v1 with ONE change: learnable text residuals off (vl.learn_residual: false).
+# Everything else is identical to configs/vl_initial.yaml (same seed); judged by AUC (src.calibrate),
+# which does not depend on the unseen bias, so no proxy run is needed for this comparison.
 #
 # Proposed method — semantic (vision-language) composition embedding (src/vl_model.py)
 # Everything outside the `vl:` block is the team's fixed training setup (data, backbone, schedule,
 # validation), so differences between versions come from the method. Override any key on the command line:
 #   python -m src.vl_train --config configs/vl_initial.yaml run_name=vl_sum vl.compose=sum
 
-version: v2                        # see configs/vl_versions.yaml
-run_name: vl_v2_attr_marginal
+version: v4b                       # see configs/vl_versions.yaml
+run_name: vl_v4b_no_residual
 seed: 42
-output_dir: runs
+output_dir: ../runs
 device: auto
 amp: auto
 
 data:
-  root: data/DPD_Small
-  image_dir: data/cache_256
+  root: ../data/DPD_Small
+  image_dir: ../data/cache_256
   train_csv: DPD_Small_train.csv
   val_csv: [DPD_Small_test_seen.csv, DPD_Small_test_unseen.csv]   # validation set = test set (team decision)
   img_size: 224
@@ -40,7 +37,7 @@ model:
   drop_path_rate: 0.1
 
 vl:
-  text_emb: configs/text_emb/ViT-B-16_openai.npz   # from scripts/build_text_embeddings.py
+  text_emb: ../inputs/text_emb/ViT-B-16_openai.npz   # from scripts/build_text_embeddings.py
   text_source: clip                # clip | random (control: random class vectors)
   crop_key: crop
   disease_key: dis_desc            # dis_desc (name + visual description) | dis_name (name only)
@@ -48,14 +45,13 @@ vl:
   center: true                     # subtract the mean text vector before normalising
   compose: mlp                     # mlp | sum | prompt
   composer_hidden: 1024
-  learn_residual: true             # learnable correction of each crop / disease vector
+  learn_residual: false            # (v4: changed from true) learnable correction of each crop / disease vector
   residual_weight: 1.0             # L2 penalty keeping the corrections small
   init_scale: 14.285714            # initial logit scale (1 / 0.07); learnable
 
 loss:
   label_smoothing: 0.1             # cross-entropy over the 323 seen compositions
-  logit_adjust_tau: 1.0            # kept from v1.1
-  attr_weight: 0.5                 # v2: + 0.5 * (CE on crop marginal + CE on disease marginal), over all 333 comps
+  logit_adjust_tau: 0.0            # 0 = off (v1); 1.0 in v1.1
 
 train:
   warmup_frozen_epochs: 2

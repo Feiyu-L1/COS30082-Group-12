@@ -11,6 +11,6 @@ matplotlib
 pyyaml
 tqdm
 gradio>=5        # UI only (app/app.py)
-ipykernel        # notebook only (baseline2.ipynb)
+ipykernel        # vl.ipynb
 nbconvert
-open_clip_torch  # only for scripts/build_text_embeddings.py
+open_clip_torch  # only for reference/scripts/build_*_embeddings.py (not needed to train)

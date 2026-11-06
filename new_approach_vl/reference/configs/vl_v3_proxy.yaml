@@ -12,15 +12,15 @@
 version: v3-proxy                  # see configs/vl_versions.yaml (v3)
 run_name: vl_v3_proxy_pseudo_unseen
 seed: 42
-output_dir: runs
+output_dir: ../runs
 device: auto
 amp: auto
 
 data:
-  root: data/DPD_Small
-  image_dir: data/cache_256
-  train_csv: configs/pseudo_split/pseudo_train.csv
-  val_csv: [configs/pseudo_split/pseudo_val_seen.csv, configs/pseudo_split/pseudo_val_unseen.csv]   # training data only
+  root: ../data/DPD_Small
+  image_dir: ../data/cache_256
+  train_csv: ../inputs/pseudo_split/pseudo_train.csv
+  val_csv: [../inputs/pseudo_split/pseudo_val_seen.csv, ../inputs/pseudo_split/pseudo_val_unseen.csv]   # training data only
   img_size: 224
   num_workers: 6
   batch_size: 32
@@ -39,7 +39,7 @@ model:
   drop_path_rate: 0.1
 
 vl:
-  text_emb: configs/text_emb/ViT-B-16_openai.npz   # from scripts/build_text_embeddings.py
+  text_emb: ../inputs/text_emb/ViT-B-16_openai.npz   # from scripts/build_text_embeddings.py
   text_source: clip                # clip | random (control: random class vectors)
   crop_key: crop
   disease_key: dis_desc            # dis_desc (name + visual description) | dis_name (name only)

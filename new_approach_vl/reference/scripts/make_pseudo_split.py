@@ -5,7 +5,7 @@
 Picks `n_comps` seen compositions to play the role of unseen ones, mimicking the real unseen set:
 not "healthy", at least `min_imgs` training images, and both the crop and the disease still occur
 in other seen compositions after removal (like the real unseen ones, whose crop and disease are
-both seen in training, never together). Then writes to configs/pseudo_split/:
+both seen in training, never together). Then writes to ../inputs/pseudo_split/:
 
   pseudo_train.csv        training images minus the pseudo-unseen comps and the seen hold-out
   pseudo_val_seen.csv     `seen_frac` of the images of every remaining comp with >= 5 images
@@ -27,9 +27,9 @@ from src.data import read_csv  # noqa: E402
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--root", default="data/DPD_Small")
+    ap.add_argument("--root", default="../data/DPD_Small")
     ap.add_argument("--train_csv", default="DPD_Small_train.csv")
-    ap.add_argument("--out", default="configs/pseudo_split")
+    ap.add_argument("--out", default="../inputs/pseudo_split")
     ap.add_argument("--n_comps", type=int, default=10)
     ap.add_argument("--min_imgs", type=int, default=20)
     ap.add_argument("--max_imgs", type=int, default=300)

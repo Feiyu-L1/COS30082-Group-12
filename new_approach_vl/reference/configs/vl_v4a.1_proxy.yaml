@@ -1,23 +1,24 @@
-# Proposed method v1.1 = v1 (configs/vl_initial.yaml) + logit adjustment. Only `version`,
-# `run_name` and `loss.logit_adjust_tau` differ from v1.
+# v4a.1 step 1 of 2: PROXY run = v4a (configs/vl_v4a.yaml, sum composer) trained on the pseudo-unseen
+# split of the TRAINING set, to choose the unseen bias b per epoch without the test set. Same recipe
+# as configs/vl_v3_proxy.yaml, only vl.compose differs (sum). Not a model to report itself.
 #
 # Proposed method — semantic (vision-language) composition embedding (src/vl_model.py)
 # Everything outside the `vl:` block is the team's fixed training setup (data, backbone, schedule,
 # validation), so differences between versions come from the method. Override any key on the command line:
 #   python -m src.vl_train --config configs/vl_initial.yaml run_name=vl_sum vl.compose=sum
 
-version: v1.1                      # see configs/vl_versions.yaml
-run_name: vl_v1.1_logit_adjust
+version: v4a.1-proxy               # see configs/vl_versions.yaml (v4a.1)
+run_name: vl_v4a.1_proxy_pseudo_unseen
 seed: 42
-output_dir: runs
+output_dir: ../runs
 device: auto
 amp: auto
 
 data:
-  root: data/DPD_Small
-  image_dir: data/cache_256
-  train_csv: DPD_Small_train.csv
-  val_csv: [DPD_Small_test_seen.csv, DPD_Small_test_unseen.csv]   # validation set = test set (team decision)
+  root: ../data/DPD_Small
+  image_dir: ../data/cache_256
+  train_csv: ../inputs/pseudo_split/pseudo_train.csv
+  val_csv: [../inputs/pseudo_split/pseudo_val_seen.csv, ../inputs/pseudo_split/pseudo_val_unseen.csv]   # training data only
   img_size: 224
   num_workers: 6
   batch_size: 32
@@ -36,13 +37,13 @@ model:
   drop_path_rate: 0.1
 
 vl:
-  text_emb: configs/text_emb/ViT-B-16_openai.npz   # from scripts/build_text_embeddings.py
+  text_emb: ../inputs/text_emb/ViT-B-16_openai.npz   # from scripts/build_text_embeddings.py
   text_source: clip                # clip | random (control: random class vectors)
   crop_key: crop
   disease_key: dis_desc            # dis_desc (name + visual description) | dis_name (name only)
   comp_key: comp_desc              # only for compose=prompt: comp_desc | comp_name
   center: true                     # subtract the mean text vector before normalising
-  compose: mlp                     # mlp | sum | prompt
+  compose: sum                     # mlp | sum | prompt   (v4a)
   composer_hidden: 1024
   learn_residual: true             # learnable correction of each crop / disease vector
   residual_weight: 1.0             # L2 penalty keeping the corrections small
@@ -50,7 +51,7 @@ vl:
 
 loss:
   label_smoothing: 0.1             # cross-entropy over the 323 seen compositions
-  logit_adjust_tau: 1.0            # v1.1: logit adjustment on (training only)
+  logit_adjust_tau: 0.0            # 0 = off (v1); 1.0 in v1.1
 
 train:
   warmup_frozen_epochs: 2
@@ -61,5 +62,8 @@ train:
   warmup_epochs: 1
   min_lr: 1.0e-6
   grad_clip: 1.0
-  select_metric: hm_top1
+  select_metric: calib/hm_top1     # pseudo-validation HM at the best b
   max_steps_per_epoch: null
+
+eval:
+  calibrate: true                  # sweep the unseen bias each epoch, log the best b

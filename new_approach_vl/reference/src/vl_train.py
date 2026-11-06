@@ -29,7 +29,7 @@ image is ever trained on. attr_weight = 0 turns it off.
 
 Unseen bias (v3). At test time a constant b is added to the scores of the unseen compositions
 (calibrated stacking). b is chosen WITHOUT the test set:
-  1. proxy run (configs/vl_v3_proxy.yaml): train on configs/pseudo_split/pseudo_train.csv, where 10
+  1. proxy run (configs/vl_v3_proxy.yaml): train on ../inputs/pseudo_split/pseudo_train.csv, where 10
      seen compositions are held out as "pseudo-unseen" (scripts/make_pseudo_split.py). With
      eval.calibrate = true, every epoch sweeps b on the pseudo validation split and logs the b with
      the best HM (calib/bias_top1).

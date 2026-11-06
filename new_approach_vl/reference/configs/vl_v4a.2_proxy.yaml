@@ -1,24 +1,24 @@
-# Proposed method v1.2 = v1.1 (configs/vl_v1.1.yaml) with a weaker logit adjustment, tau 1.0 -> 0.5.
-# v1.1 raised HM@1 but tau = 1 shifted the cosine-bounded logits too much (seen and Top-5 dropped).
-# Only `version`, `run_name` and `loss.logit_adjust_tau` differ from v1.1.
+# v4a.2 step 1 of 2: PROXY run = v4a.1's proxy with ONE change: disease vectors averaged over three
+# visual descriptions (original + ../inputs/vl_descriptions_extra.json; scripts/build_multi_desc_embeddings.py).
+# Crop vectors, model, training and the bias recipe are identical.
 #
 # Proposed method — semantic (vision-language) composition embedding (src/vl_model.py)
 # Everything outside the `vl:` block is the team's fixed training setup (data, backbone, schedule,
 # validation), so differences between versions come from the method. Override any key on the command line:
 #   python -m src.vl_train --config configs/vl_initial.yaml run_name=vl_sum vl.compose=sum
 
-version: v1.2                      # see configs/vl_versions.yaml
-run_name: vl_v1.2_logit_adjust_tau0.5
+version: v4a.2-proxy               # see configs/vl_versions.yaml (v4a.2)
+run_name: vl_v4a.2_proxy_pseudo_unseen
 seed: 42
-output_dir: runs
+output_dir: ../runs
 device: auto
 amp: auto
 
 data:
-  root: data/DPD_Small
-  image_dir: data/cache_256
-  train_csv: DPD_Small_train.csv
-  val_csv: [DPD_Small_test_seen.csv, DPD_Small_test_unseen.csv]   # validation set = test set (team decision)
+  root: ../data/DPD_Small
+  image_dir: ../data/cache_256
+  train_csv: ../inputs/pseudo_split/pseudo_train.csv
+  val_csv: [../inputs/pseudo_split/pseudo_val_seen.csv, ../inputs/pseudo_split/pseudo_val_unseen.csv]   # training data only
   img_size: 224
   num_workers: 6
   batch_size: 32
@@ -37,13 +37,13 @@ model:
   drop_path_rate: 0.1
 
 vl:
-  text_emb: configs/text_emb/ViT-B-16_openai.npz   # from scripts/build_text_embeddings.py
+  text_emb: ../inputs/text_emb/ViT-B-16_openai_multi.npz   # from scripts/build_multi_desc_embeddings.py
   text_source: clip                # clip | random (control: random class vectors)
   crop_key: crop
-  disease_key: dis_desc            # dis_desc (name + visual description) | dis_name (name only)
+  disease_key: dis_multi           # v4a.2: mean of 3 visual descriptions (was dis_desc)
   comp_key: comp_desc              # only for compose=prompt: comp_desc | comp_name
   center: true                     # subtract the mean text vector before normalising
-  compose: mlp                     # mlp | sum | prompt
+  compose: sum                     # mlp | sum | prompt   (v4a)
   composer_hidden: 1024
   learn_residual: true             # learnable correction of each crop / disease vector
   residual_weight: 1.0             # L2 penalty keeping the corrections small
@@ -51,7 +51,7 @@ vl:
 
 loss:
   label_smoothing: 0.1             # cross-entropy over the 323 seen compositions
-  logit_adjust_tau: 0.5            # v1.2: weaker logit adjustment (v1.1 used 1.0)
+  logit_adjust_tau: 0.0            # 0 = off (v1); 1.0 in v1.1
 
 train:
   warmup_frozen_epochs: 2
@@ -62,5 +62,8 @@ train:
   warmup_epochs: 1
   min_lr: 1.0e-6
   grad_clip: 1.0
-  select_metric: hm_top1
+  select_metric: calib/hm_top1     # pseudo-validation HM at the best b
   max_steps_per_epoch: null
+
+eval:
+  calibrate: true                  # sweep the unseen bias each epoch, log the best b
