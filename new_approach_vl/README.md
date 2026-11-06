@@ -10,13 +10,12 @@
 
 ## Setup
 
-Same environment and data layout as `../baseline2_multitask/` (see its README): create the venv,
-`pip install -r requirements.txt`, put the dataset at `data/DPD_Small/` **inside this folder**, and
-build the image cache once with `python scripts/prepare_cache.py`. Run every command from this
-folder. `src/` is self-contained: it holds the shared training / evaluation code, the same as Baseline
-2's, plus `vl_*.py` and `calibrate.py`.
+Create a virtual environment (Python 3.12), `pip install -r requirements.txt`, put the dataset at
+`data/DPD_Small/` **inside this folder**, and build the image cache once with
+`python scripts/prepare_cache.py`. Run every command from this folder. `src/` is self-contained: data
+loading, metrics and the training loop, plus `vl_*.py`, `calibrate.py` and `robustness.py`.
 
-## Results (test set; best epoch by HM@1, as for the baselines)
+## Results (test set; best epoch by HM@1, team protocol)
 
 | version | change | best epoch | seen comp@1 | unseen comp@1 | HM@1 | HM@5 | last-epoch HM@1 | AUC@1 |
 |---|---|---|---|---|---|---|---|---|
@@ -30,9 +29,6 @@ folder. `src/` is self-contained: it holds the shared training / evaluation code
 | v4c | v4a + residuals off | 10 | 70.45 | 16.02 | 26.11 | 66.84 | 23.70 | 50.9 |
 | v4a.1 | v4a + unseen bias (v3 recipe) | 6 | 58.55 | 73.27 | 65.09 | 89.85 | 62.90 | 52.4 |
 | **v4a.2** | **v4a.1, disease vectors averaged over 3 descriptions** | 6 | 60.95 | **74.93** | **67.22** | **91.06** | **63.64** | **54.4** |
-| Baseline 1 final (two independent CNNs) | | – | 69.28 | 9.61 | 16.87 | 56.31 | | – |
-| Baseline 2 final (R1 recipe, TTA + tuned T) | | 3 | 60.30 | 10.29 | 17.58 | 55.15 | | 47.1 |
-| Baseline 2 v1 (initial, reference) | | 11 | 71.80 | 6.35 | 11.67 | 40.29 | | 52.6 |
 
 - v3 / v4a.1 / v4a.2 use bias b = 3.45 / 3.90 / 3.68 (best epoch), chosen by a proxy run on a
   pseudo-unseen split of the training set. The test set is never used to choose b. Without the bias
@@ -44,19 +40,14 @@ folder. `src/` is self-contained: it holds the shared training / evaluation code
 - **v4a.2** (final) averages each disease's text vector over three visual descriptions: the original
   one plus two extra (`configs/vl_descriptions_extra.json`, written per disease, not chosen from test
   errors; vectors built by `scripts/build_multi_desc_embeddings.py`). It beats v4a.1 under the rule:
-  HM@1 67.22 vs 65.09 (tie), HM@5 91.06 vs 89.85, last epoch 63.64 vs 62.90. AUC@1 rises 52.4 → 54.4,
-  so the model itself is better, not only b. Its AUC@1 is 7.3 points above the final Baseline 2 (R1,
-  47.1) and 1.8 above the untuned Baseline 2 v1 (52.6); AUC@5 88.5 vs 79.1 / 87.1. Per unseen class it
+  HM@1 67.22 vs 65.09 (tie), HM@5 91.06 vs 89.85, last epoch 63.64 vs 62.90. AUC@1 rises 52.4 → 54.4
+  and AUC@5 87.5 → 88.5, so the model itself is better, not only b. Per unseen class it
   helps tomato_early_blight (65.5 → 73.5 %) and hurts mango_anthracnose (84.2 → 66.3 %); single seed.
-- Baseline numbers are the teammates' reported finals, copied into `baselines/` (see its README).
-  The robustness test and calibration curves use Baseline 2 v1, whose checkpoint is in the v1 release;
-  the R1 checkpoint is not published.
-- AUC@1 (area under the seen-vs-unseen curve, from `src/calibrate.py`) does not depend on b. On AUC the
-  VL model and Baseline 2 are close, so most of v3's HM gain comes from choosing b well.
-- The plot of the calibration curves (Baseline 2, v1, v3, v4a–c) is `results/calibration_curves.png`.
+- AUC@1 (area under the seen-vs-unseen curve, from `src/calibrate.py`) does not depend on b. v3 has
+  the same model as v1 (AUC 50.2 vs 48.6, within noise), so v3's HM gain comes from choosing b well.
+- The plot of the calibration curves (v1, v3, v4a, v4a.1, v4a.2) is `results/calibration_curves.png`.
 - Seen-test confusion matrices of v4a.2 are in `results/v4a.2/eval/` (v4a.1's, with b and with b = 0,
-  in `results/v4a.1/`); `results/cm_seen_crop_b2_vs_v4a1.png` compares v4a.1's crop matrix with
-  Baseline 2, and `vl.ipynb` section 7 shows the same for v4a.2. With b, 383 of 2000 seen images are
+  in `results/v4a.1/`); `vl.ipynb` section 7 shows them with the most common confusions. With b, 383 of 2000 seen images are
   predicted as an unseen composition (154 of them were right without b; v4a.1: 467 / 183), mostly
   similar diseases of the same crop (e.g. tomato leaf spots → tomato_early_blight).
 
@@ -64,22 +55,23 @@ folder. `src/` is self-contained: it holds the shared training / evaluation code
 
 Every test image is re-evaluated under 8 synthetic shifts at two severities (lighting: dark,
 overexposed, low contrast; quality: blur, noise, JPEG; viewpoint: rotation + perspective; background:
-random occlusion). No retraining; the corruption of each image is fixed, so both models see the same
+random occlusion). No retraining; the corruption of each image is fixed, so every version sees the same
 images. Mean change of AUC@1 vs the clean test set (points):
 
-| group | mild (B2 / v4a.2 / v4a.1) | strong (B2 / v4a.2 / v4a.1) |
+| group | mild (v4a.2 / v4a.1) | strong (v4a.2 / v4a.1) |
 |---|---|---|
-| lighting | −0.6 / −2.0 / −1.4 | −3.2 / −4.8 / −4.3 |
-| image quality | −9.7 / −7.4 / −6.6 | −26.0 / −22.0 / −20.9 |
-| viewpoint | −2.2 / +0.1 / +0.3 | −3.0 / −0.9 / −1.8 |
-| background (occlusion) | −2.4 / −2.6 / −3.0 | −10.4 / −9.8 / −9.1 |
-| all 8 | −4.4 / −3.8 / −3.3 | −12.7 / −11.4 / −10.8 |
+| lighting | −2.0 / −1.4 | −4.8 / −4.3 |
+| image quality | −7.4 / −6.6 | −22.0 / −20.9 |
+| viewpoint | +0.1 / +0.3 | −0.9 / −1.8 |
+| background (occlusion) | −2.6 / −3.0 | −9.8 / −9.1 |
+| all 8 | −3.8 / −3.3 | −11.4 / −10.8 |
 
-v4a.2 loses slightly more than v4a.1 but starts 2 points higher, so its AUC@1 under strong corruption
-is still the highest (43.0 vs v4a.1 41.6 and Baseline 2 39.9).
+Image quality is the main weakness (strong blur: AUC@1 54.4 → 24.8); lighting and viewpoint barely
+matter. v4a.2 loses slightly more than v4a.1 but starts 2 points higher, so its AUC@1 under strong
+corruption is still higher (43.0 vs 41.6).
 
 ```bash
-python -m src.robustness --ckpt runs/b2_convnextv2t_initial/best.pt runs/vl_v4a.1_unseen_bias/best.pt runs/vl_v4a.2_unseen_bias/best.pt
+python -m src.robustness --ckpt runs/vl_v4a.1_unseen_bias/best.pt runs/vl_v4a.2_unseen_bias/best.pt
 ```
 
 Each crop–disease composition is represented by a **vector built from text**, not by a row of a
@@ -87,7 +79,7 @@ classifier. The image is projected into the same space, and the prediction is th
 whose vector is closest (cosine similarity). An unseen composition (e.g. tomato + early blight)
 gets its vector from the text of its two parts, so it can be scored without any of its images.
 
-- **Image side (same as the baselines):** `convnextv2_tiny.fcmae_ft_in22k_in1k` → 768-d feature →
+- **Image side:** `convnextv2_tiny.fcmae_ft_in22k_in1k` → 768-d feature →
   dropout + linear projection to 512-d → L2 normalise.
 - **Class side:** a **frozen** CLIP ViT-B/16 text encoder (text tower only, used once offline)
   encodes the 55 crop names and, for each of the 175 diseases, its name plus a short **visual
@@ -101,8 +93,8 @@ gets its vector from the text of its two parts, so it can be scored without any 
   1/0.07). Cross-entropy (label smoothing 0.1) is taken over the 323 seen compositions only. At
   test time all 333 compositions are ranked.
 - **Crop / disease Top-k:** these come from the composition scores, as the log-sum-exp over each
-  crop's or disease's compositions. This gives the same metric table as the baselines.
-- **Kept identical to Baseline 2:** data, augmentation, 224 px input, transfer schedule (2 frozen
+  crop's or disease's compositions. This gives crop, disease and composition Top-1 / Top-5.
+- **Training setup (fixed by the team):** data, augmentation, 224 px input, transfer schedule (2 frozen
   epochs + fine-tuning at 0.1× backbone lr, cosine), AdamW, 15 epochs, batch size 32, validation
   set = test set, and selection by `hm_top1`.
 
@@ -132,7 +124,7 @@ python -m src.vl_train --config configs/vl_initial.yaml
 python -m src.vl_evaluate --ckpt runs/vl_convnextv2t_initial/best.pt
 ```
 
-`vl_evaluate` writes the same `eval/` files as Baseline 2 (`summary.csv`, confusion matrices,
+`vl_evaluate` writes `eval/` (`summary.csv`, confusion matrices,
 `unseen_per_class.csv`). It applies the unseen bias stored in the checkpoint (v3, v4a.1, v4a.2);
 `--unseen_bias 0` evaluates the raw model into `eval_b0/`. The composition matrix CSV has an extra
 column counting seen images predicted as an unseen composition.
@@ -220,21 +212,18 @@ python -m app.app --port 7861     # every checkpoint under runs/ is selectable; 
 ```
 
 Upload a leaf image: the UI shows the Top-5 crop–disease classes (unseen ones are tagged), the crop and
-disease Top-3, the most similar training images and training examples of the predicted class. It loads
-both Baseline 2 (`MultiTaskNet`) and proposed-method (`VLCompNet`) checkpoints. For the proposed
-method it applies the checkpoint's unseen bias b (v4a.2: 3.68), so its predictions match `vl_evaluate`
-exactly (checked on 120 test images). This copy needs this folder's `src/` (it imports `vl_*.py`);
-`../baseline2_multitask/app/` is the Baseline 2-only version.
+disease Top-3, the most similar training images and training examples of the predicted class. It
+applies the checkpoint's unseen bias b (v4a.2: 3.68), so its predictions match `vl_evaluate` exactly
+(checked on 120 test images).
 
 ## Seen/unseen calibration (any checkpoint)
 
 Models trained only on seen compositions prefer them at test time. **Calibration** fixes this
 without changing any weights: it adds one constant `b` to the scores of the 10 unseen
-compositions before ranking, and `src/calibrate.py` sweeps `b`. It works for Baseline 2 and for
-the proposed method, so both can be compared the same way.
+compositions before ranking, and `src/calibrate.py` sweeps `b`.
 
 ```bash
-python -m src.calibrate --ckpt runs/b2_convnextv2t_initial/best.pt runs/vl_convnextv2t_initial/best.pt
+python -m src.calibrate --ckpt runs/vl_convnextv2t_initial/best.pt runs/vl_v4a.2_unseen_bias/best.pt
 ```
 
 It reports three things per checkpoint:
@@ -248,12 +237,12 @@ It reports three things per checkpoint:
 Outputs per run are `eval/calibration.{csv,json}` and `eval/test_scores.pt` (a cache; delete it
 after retraining). The joint plot goes to `runs/calibration_curves.png`.
 
-Baseline 2 (initial run):
+v4a.2 (final version):
 
 | | seen@1 | unseen@1 | HM@1 | AUC@1 | oracle HM@1 (seen / unseen) |
 |---|---|---|---|---|---|
-| b = 0 | 71.80 | 6.35 | 11.67 | 52.60 | 63.23 (61.45 / 65.12) |
+| b = 0 | 68.65 | 13.74 | 22.90 | 54.44 | 67.22 (60.95 / 74.93) |
 
-Even for Baseline 2, most of the gap between seen and unseen is this bias, not an inability to
-recognise the unseen compositions. Methods should therefore be compared on **AUC** as well as on
-raw HM, and every model should be calibrated in the same way.
+Most of the gap between seen and unseen at b = 0 is this bias, not an inability to recognise the
+unseen compositions (the right one is in the Top-5 for 62.9 % of unseen images even at b = 0). The b
+chosen on the pseudo-unseen training split (3.68) happens to reach the oracle HM@1 here.

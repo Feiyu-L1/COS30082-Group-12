@@ -1,6 +1,6 @@
 # Proposed method — semantic (vision-language) composition embedding (src/vl_model.py)
-# Everything outside the `vl:` block matches configs/baseline2_initial.yaml, so differences in
-# results come from the method, not the setup. Override any key on the command line:
+# Everything outside the `vl:` block is the team's fixed training setup (data, backbone, schedule,
+# validation), so differences between versions come from the method. Override any key on the command line:
 #   python -m src.vl_train --config configs/vl_initial.yaml run_name=vl_sum vl.compose=sum
 
 version: v1                        # see configs/vl_versions.yaml
@@ -27,7 +27,7 @@ augment:
   color_jitter: 0.2
 
 model:
-  backbone: convnextv2_tiny.fcmae_ft_in22k_in1k    # same image backbone as the baselines
+  backbone: convnextv2_tiny.fcmae_ft_in22k_in1k    # team-fixed image backbone
   pretrained: true
   drop_rate: 0.2                   # dropout before the image projection
   drop_path_rate: 0.1
