@@ -8,7 +8,7 @@ feature space + examples of the predicted class).
     python -m app.app --ckpt path/to/other.pt --default runs/b2_convnextv2t_initial/best.pt
 
 Both kinds of checkpoint load: Baseline 2 (MultiTaskNet) and the proposed method (VLCompNet,
-`method: vl`). For the proposed method the unseen bias b stored in the checkpoint (v3, v4a.1;
+`method: vl`). For the proposed method the unseen bias b stored in the checkpoint (v3, v4a.1, v4a.2;
 chosen on training data) is added to the unseen compositions' scores, exactly as in its evaluation,
 and the crop / disease predictions are recomputed from the biased composition scores.
 """
@@ -287,7 +287,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs-dir", default="runs", help="scanned recursively for *.pt checkpoints")
     ap.add_argument("--ckpt", action="append", default=[], help="extra checkpoint(s) outside runs-dir")
-    ap.add_argument("--default", default="runs/vl_v4a.1_unseen_bias/best.pt",
+    ap.add_argument("--default", default="runs/vl_v4a.2_unseen_bias/best.pt",
                     help="checkpoint selected at startup (the proposed method's final version; "
                          "falls back to the first checkpoint found)")
     ap.add_argument("--device", default="auto")

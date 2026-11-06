@@ -1,8 +1,8 @@
-# Proposed new approach — semantic composition embedding (vision-language) · v1–v4a.1
+# Proposed new approach — semantic composition embedding (vision-language) · v1–v4a.2
 
-> Versions v1, v1.1, v1.2, v2, v3, v4a, v4b, v4c and v4a.1. **Provisional final version: v4a.1.**
+> Versions v1, v1.1, v1.2, v2, v3, v4a, v4b, v4c, v4a.1 and v4a.2. **Final version: v4a.2.**
 > Per-version results (history, best metrics, config, calibration) are in `results/<version>/`;
-> v4a.1 also has the full evaluation (`eval/`: Top-1/5 summary, seen confusion matrices, per-class
+> v4a.1 and v4a.2 also have the full evaluation (`eval/`: Top-1/5 summary, seen confusion matrices, per-class
 > unseen accuracy, robustness). Checkpoints (`*.pt`, ~115 MB each) are not committed.
 > `vl.ipynb` is executed and shows every result, figure and confusion matrix.
 
@@ -22,33 +22,41 @@ folder. `src/` is self-contained: it holds the shared training / evaluation code
 | v1.1 | + logit adjustment (tau 1) | 4 | 60.70 | 20.23 | 30.35 | 56.54 | 25.43 | 40.6 |
 | v1.2 | logit adjustment tau 0.5 | 7 | 68.15 | 17.75 | 28.16 | 59.87 | 21.45 | 44.1 |
 | v2 | v1.1 + attribute-marginal loss (rejected) | 1 | 47.75 | 10.77 | 17.58 | 49.14 | 10.96 | 33.7 |
-| v3 | v1 + unseen bias chosen on the training set | 4 | 59.65 | 69.27 | 64.10 | **89.99** | 58.73 | 50.2 |
+| v3 | v1 + unseen bias chosen on the training set | 4 | 59.65 | 69.27 | 64.10 | 89.99 | 58.73 | 50.2 |
 | v4a | v1, MLP composer → plain sum | 8 | 68.05 | 16.64 | 26.75 | 69.55 | 23.89 | 50.7 |
 | v4b | v1, learnable text residuals off | 9 | 69.95 | 12.57 | 21.31 | 63.15 | 16.48 | 48.4 |
 | v4c | v4a + residuals off | 10 | 70.45 | 16.02 | 26.11 | 66.84 | 23.70 | 50.9 |
-| **v4a.1** | **v4a + unseen bias (v3 recipe)** | 6 | 58.55 | **73.27** | **65.09** | 89.85 | **62.90** | **52.4** |
+| v4a.1 | v4a + unseen bias (v3 recipe) | 6 | 58.55 | 73.27 | 65.09 | 89.85 | 62.90 | 52.4 |
+| **v4a.2** | **v4a.1, disease vectors averaged over 3 descriptions** | 6 | 60.95 | **74.93** | **67.22** | **91.06** | **63.64** | **54.4** |
 | Baseline 1 final (two independent CNNs) | | – | 69.28 | 9.61 | 16.87 | 56.31 | | – |
 | Baseline 2 final (R1 recipe, TTA + tuned T) | | 3 | 60.30 | 10.29 | 17.58 | 55.15 | | 47.1 |
 | Baseline 2 v1 (initial, reference) | | 11 | 71.80 | 6.35 | 11.67 | 40.29 | | 52.6 |
 
-- v3 / v4a.1 use bias b = 3.45 / 3.90 (best epoch), chosen by a proxy run on a pseudo-unseen split of
-  the training set. The test set is never used to choose b. Without the bias (b = 0), HM@1 is 21.81 /
-  22.18.
+- v3 / v4a.1 / v4a.2 use bias b = 3.45 / 3.90 / 3.68 (best epoch), chosen by a proxy run on a
+  pseudo-unseen split of the training set. The test set is never used to choose b. Without the bias
+  (b = 0), HM@1 is 21.81 / 22.18 / 22.90.
 - **2×2 ablation (v1, v4a, v4b, v4c; judged by AUC@1):** the sum composer adds about +2.3 AUC@1 whether
   the residuals are on or off; the residuals change it by ±0.2. Single seed: ±1.5 is within noise.
-- **v4a.1** wins under the selection rule: HM@1 65.09 vs v3 64.10 (tie, < 3 points), HM@5 89.85 vs
-  89.99, and it leads at the last epoch (62.90 vs 58.73). Its AUC@1 (52.4) is 5.3 points above the final
-  Baseline 2 (R1, 47.1) and level with the untuned Baseline 2 v1 (52.6); AUC@5 87.5 vs 79.1 / 87.1.
+- **v4a.1** beat v3 under the selection rule: HM@1 65.09 vs 64.10 (tie, < 3 points), HM@5 89.85 vs
+  89.99, and it leads at the last epoch (62.90 vs 58.73).
+- **v4a.2** (final) averages each disease's text vector over three visual descriptions: the original
+  one plus two extra (`configs/vl_descriptions_extra.json`, written per disease, not chosen from test
+  errors; vectors built by `scripts/build_multi_desc_embeddings.py`). It beats v4a.1 under the rule:
+  HM@1 67.22 vs 65.09 (tie), HM@5 91.06 vs 89.85, last epoch 63.64 vs 62.90. AUC@1 rises 52.4 → 54.4,
+  so the model itself is better, not only b. Its AUC@1 is 7.3 points above the final Baseline 2 (R1,
+  47.1) and 1.8 above the untuned Baseline 2 v1 (52.6); AUC@5 88.5 vs 79.1 / 87.1. Per unseen class it
+  helps tomato_early_blight (65.5 → 73.5 %) and hurts mango_anthracnose (84.2 → 66.3 %); single seed.
 - Baseline numbers are the teammates' reported finals, copied into `baselines/` (see its README).
   The robustness test and calibration curves use Baseline 2 v1, whose checkpoint is in the v1 release;
   the R1 checkpoint is not published.
 - AUC@1 (area under the seen-vs-unseen curve, from `src/calibrate.py`) does not depend on b. On AUC the
   VL model and Baseline 2 are close, so most of v3's HM gain comes from choosing b well.
 - The plot of the calibration curves (Baseline 2, v1, v3, v4a–c) is `results/calibration_curves.png`.
-- Seen-test confusion matrices of v4a.1 (with b, and with b = 0 in `eval_b0/`) are in
-  `results/v4a.1/`; `results/cm_seen_crop_b2_vs_v4a1.png` compares the crop matrix with Baseline 2.
-  With b, 467 of 2000 seen images are predicted as an unseen composition (183 of them were right
-  without b), mostly similar diseases of the same crop (e.g. tomato leaf spots → tomato_early_blight).
+- Seen-test confusion matrices of v4a.2 are in `results/v4a.2/eval/` (v4a.1's, with b and with b = 0,
+  in `results/v4a.1/`); `results/cm_seen_crop_b2_vs_v4a1.png` compares v4a.1's crop matrix with
+  Baseline 2, and `vl.ipynb` section 7 shows the same for v4a.2. With b, 383 of 2000 seen images are
+  predicted as an unseen composition (154 of them were right without b; v4a.1: 467 / 183), mostly
+  similar diseases of the same crop (e.g. tomato leaf spots → tomato_early_blight).
 
 ### Robustness to field-image conditions (`src/robustness.py`, `results/robustness/`)
 
@@ -57,16 +65,19 @@ overexposed, low contrast; quality: blur, noise, JPEG; viewpoint: rotation + per
 random occlusion). No retraining; the corruption of each image is fixed, so both models see the same
 images. Mean change of AUC@1 vs the clean test set (points):
 
-| group | mild (B2 / v4a.1) | strong (B2 / v4a.1) |
+| group | mild (B2 / v4a.2 / v4a.1) | strong (B2 / v4a.2 / v4a.1) |
 |---|---|---|
-| lighting | −0.6 / −1.4 | −3.2 / −4.3 |
-| image quality | −9.7 / −6.6 | −26.0 / −20.9 |
-| viewpoint | −2.2 / +0.3 | −3.0 / −1.8 |
-| background (occlusion) | −2.4 / −3.0 | −10.4 / −9.1 |
-| all 8 | −4.4 / −3.3 | −12.7 / −10.8 |
+| lighting | −0.6 / −2.0 / −1.4 | −3.2 / −4.8 / −4.3 |
+| image quality | −9.7 / −7.4 / −6.6 | −26.0 / −22.0 / −20.9 |
+| viewpoint | −2.2 / +0.1 / +0.3 | −3.0 / −0.9 / −1.8 |
+| background (occlusion) | −2.4 / −2.6 / −3.0 | −10.4 / −9.8 / −9.1 |
+| all 8 | −4.4 / −3.8 / −3.3 | −12.7 / −11.4 / −10.8 |
+
+v4a.2 loses slightly more than v4a.1 but starts 2 points higher, so its AUC@1 under strong corruption
+is still the highest (43.0 vs v4a.1 41.6 and Baseline 2 39.9).
 
 ```bash
-python -m src.robustness --ckpt runs/b2_convnextv2t_initial/best.pt runs/vl_v4a.1_unseen_bias/best.pt
+python -m src.robustness --ckpt runs/b2_convnextv2t_initial/best.pt runs/vl_v4a.1_unseen_bias/best.pt runs/vl_v4a.2_unseen_bias/best.pt
 ```
 
 Each crop–disease composition is represented by a **vector built from text**, not by a row of a
@@ -103,7 +114,10 @@ configs/vl_descriptions.json       readable names + visual descriptions (check t
 configs/text_emb/*.npz             cached text vectors (committed; training does not need open_clip)
 scripts/build_text_embeddings.py   rebuild the text vectors (needs `pip install open_clip_torch`)
 configs/vl_v4a.yaml, vl_v4b.yaml, vl_v4c.yaml        2×2 ablation (composer × text residuals)
-configs/vl_v4a.1_proxy.yaml, vl_v4a.1.yaml           final version: proxy run, then main run
+configs/vl_v4a.1_proxy.yaml, vl_v4a.1.yaml           v4a.1: proxy run, then main run
+configs/vl_v4a.2_proxy.yaml, vl_v4a.2.yaml           final version (v4a.2): proxy run, then main run
+configs/vl_descriptions_extra.json                  two extra visual descriptions per disease (v4a.2)
+scripts/build_multi_desc_embeddings.py              builds `dis_multi` in configs/text_emb/ViT-B-16_openai_multi.npz
 src/vl_model.py  src/vl_train.py  src/vl_evaluate.py
 src/calibrate.py                   seen/unseen calibration curves and AUC
 src/robustness.py                  corrupted-test-set evaluation (lighting, quality, viewpoint, occlusion)
@@ -117,7 +131,7 @@ python -m src.vl_evaluate --ckpt runs/vl_convnextv2t_initial/best.pt
 ```
 
 `vl_evaluate` writes the same `eval/` files as Baseline 2 (`summary.csv`, confusion matrices,
-`unseen_per_class.csv`). It applies the unseen bias stored in the checkpoint (v3, v4a.1);
+`unseen_per_class.csv`). It applies the unseen bias stored in the checkpoint (v3, v4a.1, v4a.2);
 `--unseen_bias 0` evaluates the raw model into `eval_b0/`. The composition matrix CSV has an extra
 column counting seen images predicted as an unseen composition.
 
@@ -143,12 +157,13 @@ by `VERSION` and compares all trained versions in section 10.
 | v4b | `configs/vl_v4b.yaml` | `runs/vl_v4b_no_residual` | v1 with `vl.learn_residual: false` |
 | v4c | `configs/vl_v4c.yaml` | `runs/vl_v4c_sum_no_residual` | v4a with `vl.learn_residual: false` |
 | v4a.1 | `configs/vl_v4a.1_proxy.yaml`, then `configs/vl_v4a.1.yaml` | `runs/vl_v4a.1_proxy_pseudo_unseen`, `runs/vl_v4a.1_unseen_bias` | v4a + the v3 unseen bias (proxy re-trained with the sum composer) |
+| v4a.2 | `configs/vl_v4a.2_proxy.yaml`, then `configs/vl_v4a.2.yaml` | `runs/vl_v4a.2_proxy_pseudo_unseen`, `runs/vl_v4a.2_unseen_bias` | v4a.1 with `vl.text_emb: ..._multi.npz`, `vl.disease_key: dis_multi` (3 descriptions per disease, averaged) |
 
-**Selected final version (provisional): v4a.1** (`runs/vl_v4a.1_unseen_bias/best.pt`, epoch 6,
-b = 3.90). Rule: highest best-epoch HM@1; gaps under 3 points are a tie, broken by HM@5, and the
-winner must also lead at the last epoch. v4a.1 vs v3: HM@1 65.09 vs 64.10 (tie), HM@5 89.85 vs 89.99,
-last-epoch HM@1 62.90 vs 58.73, so v4a.1 is kept for its stable lead. (Earlier pick: v1.1, before
-the unseen bias was added; v1.1 vs v1.2 was decided the same way.)
+**Selected final version: v4a.2** (`runs/vl_v4a.2_unseen_bias/best.pt`, epoch 6, b = 3.68). Rule:
+highest best-epoch HM@1; gaps under 3 points are a tie, broken by HM@5, and the winner must also lead
+at the last epoch. v4a.2 vs v4a.1: HM@1 67.22 vs 65.09 (tie), HM@5 91.06 vs 89.85, last-epoch HM@1
+63.64 vs 62.90. (Earlier picks: v4a.1, which beat v3 the same way; v1.1, before the unseen bias was
+added.)
 
 Logit adjustment (Menon et al., ICLR 2021): during training only, `tau * log(prior)` is added to
 each seen composition's logit (prior = its share of the training images). The model then has to
@@ -199,13 +214,13 @@ This motivates using the descriptions.
 ## User interface (`app/app.py`)
 
 ```bash
-python -m app.app --port 7861     # every checkpoint under runs/ is selectable; default: v4a.1
+python -m app.app --port 7861     # every checkpoint under runs/ is selectable; default: v4a.2
 ```
 
 Upload a leaf image: the UI shows the Top-5 crop–disease classes (unseen ones are tagged), the crop and
 disease Top-3, the most similar training images and training examples of the predicted class. It loads
 both Baseline 2 (`MultiTaskNet`) and proposed-method (`VLCompNet`) checkpoints. For the proposed
-method it applies the checkpoint's unseen bias b (v4a.1: 3.90), so its predictions match `vl_evaluate`
+method it applies the checkpoint's unseen bias b (v4a.2: 3.68), so its predictions match `vl_evaluate`
 exactly (checked on 120 test images). This copy needs this folder's `src/` (it imports `vl_*.py`);
 `../baseline2_multitask/app/` is the Baseline 2-only version.
 

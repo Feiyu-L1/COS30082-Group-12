@@ -4,9 +4,9 @@
 #   parent : the version it is compared against
 #   change : what is new in this version
 #
-# SELECTED FINAL VERSION (provisional, 2026-11-06): v4a.1. Best HM@1 65.09 vs v3 64.10 (a tie, <3 pts);
-# v3 wins HM@5 by 0.14 but v4a.1 leads at the last epoch (62.9 vs 58.7), so robustness decided.
-# AUC@1 52.4 (Baseline 2: 52.6). Earlier pick: v1.1 (2026-11-05), superseded once the unseen bias was added.
+# SELECTED FINAL VERSION (2026-11-06): v4a.2. Best HM@1 67.22 vs v4a.1 65.09 (a tie, <3 pts);
+# v4a.2 wins HM@5 (91.06 vs 89.85) and leads at the last epoch (63.64 vs 62.90). AUC@1 54.4 (v4a.1 52.4).
+# Earlier picks: v4a.1 (provisional, 2026-11-06), v1.1 (2026-11-05).
 v1:
   config: configs/vl_initial.yaml
   parent: null
@@ -50,3 +50,9 @@ v4a.1:
   proxy: configs/vl_v4a.1_proxy.yaml
   parent: v4a
   change: "v4a + unseen bias b at test time, b chosen on the pseudo-unseen split of the training set (v3 recipe, proxy run re-trained with the sum composer)"
+v4a.2:
+  config: configs/vl_v4a.2.yaml
+  proxy: configs/vl_v4a.2_proxy.yaml
+  parent: v4a.1
+  change: "disease vectors averaged over 3 visual descriptions (original + 2 extra per disease, configs/vl_descriptions_extra.json), proxy and main re-trained"
+  result: "selected: best HM@1 67.22 / HM@5 91.06 (v4a.1 65.09 / 89.85), last epoch 63.64 (62.90), AUC@1 54.4 (52.4), single seed"
