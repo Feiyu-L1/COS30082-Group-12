@@ -27,7 +27,9 @@ folder. `src/` is self-contained: it holds the shared training / evaluation code
 | v4b | v1, learnable text residuals off | 9 | 69.95 | 12.57 | 21.31 | 63.15 | 16.48 | 48.4 |
 | v4c | v4a + residuals off | 10 | 70.45 | 16.02 | 26.11 | 66.84 | 23.70 | 50.9 |
 | **v4a.1** | **v4a + unseen bias (v3 recipe)** | 6 | 58.55 | **73.27** | **65.09** | 89.85 | **62.90** | **52.4** |
-| Baseline 2 (reference) | | 11 | 71.80 | 6.35 | 11.67 | 40.29 | | 52.6 |
+| Baseline 1 final (two independent CNNs) | | – | 69.28 | 9.61 | 16.87 | 56.31 | | – |
+| Baseline 2 final (R1 recipe, TTA + tuned T) | | 3 | 60.30 | 10.29 | 17.58 | 55.15 | | 47.1 |
+| Baseline 2 v1 (initial, reference) | | 11 | 71.80 | 6.35 | 11.67 | 40.29 | | 52.6 |
 
 - v3 / v4a.1 use bias b = 3.45 / 3.90 (best epoch), chosen by a proxy run on a pseudo-unseen split of
   the training set. The test set is never used to choose b. Without the bias (b = 0), HM@1 is 21.81 /
@@ -35,8 +37,11 @@ folder. `src/` is self-contained: it holds the shared training / evaluation code
 - **2×2 ablation (v1, v4a, v4b, v4c; judged by AUC@1):** the sum composer adds about +2.3 AUC@1 whether
   the residuals are on or off; the residuals change it by ±0.2. Single seed: ±1.5 is within noise.
 - **v4a.1** wins under the selection rule: HM@1 65.09 vs v3 64.10 (tie, < 3 points), HM@5 89.85 vs
-  89.99, and it leads at the last epoch (62.90 vs 58.73). Its AUC@1 is level with Baseline 2 (52.4 vs
-  52.6); AUC@5 is 87.5 vs 87.1.
+  89.99, and it leads at the last epoch (62.90 vs 58.73). Its AUC@1 (52.4) is 5.3 points above the final
+  Baseline 2 (R1, 47.1) and level with the untuned Baseline 2 v1 (52.6); AUC@5 87.5 vs 79.1 / 87.1.
+- Baseline numbers are the teammates' reported finals, copied into `baselines/` (see its README).
+  The robustness test and calibration curves use Baseline 2 v1, whose checkpoint is in the v1 release;
+  the R1 checkpoint is not published.
 - AUC@1 (area under the seen-vs-unseen curve, from `src/calibrate.py`) does not depend on b. On AUC the
   VL model and Baseline 2 are close, so most of v3's HM gain comes from choosing b well.
 - The plot of the calibration curves (Baseline 2, v1, v3, v4a–c) is `results/calibration_curves.png`.
