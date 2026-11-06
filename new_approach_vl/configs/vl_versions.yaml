@@ -4,8 +4,9 @@
 #   parent : the version it is compared against
 #   change : what is new in this version
 #
-# SELECTED FINAL VERSION: v1.1 (chosen 2026-11-05). Best HM@1 30.35 vs v1.2 28.16 (a tie, <3 pts);
-# v1.2 wins HM@5 (+3.3) but v1.1 also leads at the last epoch (+4.0), so HM@1 robustness decided.
+# SELECTED FINAL VERSION (provisional, 2026-11-06): v4a.1. Best HM@1 65.09 vs v3 64.10 (a tie, <3 pts);
+# v3 wins HM@5 by 0.14 but v4a.1 leads at the last epoch (62.9 vs 58.7), so robustness decided.
+# AUC@1 52.4 (Baseline 2: 52.6). Earlier pick: v1.1 (2026-11-05), superseded once the unseen bias was added.
 v1:
   config: configs/vl_initial.yaml
   parent: null
@@ -28,3 +29,24 @@ v3:
   proxy: configs/vl_v3_proxy.yaml
   parent: v1
   change: "v1 + unseen bias b at test time, b chosen on a pseudo-unseen split of the training set (proxy run), never on the test set"
+# v4a / v4b / v4c: 2x2 design on two text-side settings that are trained on seen compositions only
+# (MLP composer, text residuals), suspected of over-fitting to seen pairs. v1 is the (mlp, residual on)
+# cell. Each version changes one key relative to its parent; v4c vs v4b isolates the composer with
+# residuals off. Judged by AUC (bias-independent); the winner then gets the v3 pseudo-unseen bias.
+v4a:
+  config: configs/vl_v4a.yaml
+  parent: v1
+  change: "composer MLP -> plain sum of crop and disease vectors (vl.compose: sum)"
+v4b:
+  config: configs/vl_v4b.yaml
+  parent: v1
+  change: "learnable text residuals off (vl.learn_residual: false): crop / disease vectors stay as CLIP gives them"
+v4c:
+  config: configs/vl_v4c.yaml
+  parent: v4a
+  change: "v4a + residuals off (= sum composer and fixed CLIP vectors; the text side has no trainable parameters)"
+v4a.1:
+  config: configs/vl_v4a.1.yaml
+  proxy: configs/vl_v4a.1_proxy.yaml
+  parent: v4a
+  change: "v4a + unseen bias b at test time, b chosen on the pseudo-unseen split of the training set (v3 recipe, proxy run re-trained with the sum composer)"

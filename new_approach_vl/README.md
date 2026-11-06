@@ -1,7 +1,10 @@
-# Proposed new approach — semantic composition embedding (vision-language) · v1–v3
+# Proposed new approach — semantic composition embedding (vision-language) · v1–v4a.1
 
-> Versions v1, v1.1, v1.2, v2 and v3. Per-version results (history, best metrics, config,
-> calibration) are in `results/<version>/`. Checkpoints (`*.pt`, ~115 MB each) are not committed.
+> Versions v1, v1.1, v1.2, v2, v3, v4a, v4b, v4c and v4a.1. **Provisional final version: v4a.1.**
+> Per-version results (history, best metrics, config, calibration) are in `results/<version>/`;
+> v4a.1 also has the full evaluation (`eval/`: Top-1/5 summary, seen confusion matrices, per-class
+> unseen accuracy, robustness). Checkpoints (`*.pt`, ~115 MB each) are not committed.
+> `vl.ipynb` is executed and shows every result, figure and confusion matrix.
 
 ## Setup
 
@@ -18,15 +21,48 @@ folder. `src/` is self-contained: it holds the shared training / evaluation code
 | v1 | initial method | 9 | 69.35 | 13.60 | 22.75 | 68.19 | 16.81 | 48.6 |
 | v1.1 | + logit adjustment (tau 1) | 4 | 60.70 | 20.23 | 30.35 | 56.54 | 25.43 | 40.6 |
 | v1.2 | logit adjustment tau 0.5 | 7 | 68.15 | 17.75 | 28.16 | 59.87 | 21.45 | 44.1 |
-| v2 | v1.1 + attribute-marginal loss (rejected) | 1 | 47.75 | 10.77 | 17.58 | 49.14 | 10.96 | – |
-| v3 | v1 + unseen bias chosen on the training set | 4 | 59.65 | 69.27 | **64.10** | **89.99** | 58.73 | 50.2 |
+| v2 | v1.1 + attribute-marginal loss (rejected) | 1 | 47.75 | 10.77 | 17.58 | 49.14 | 10.96 | 33.7 |
+| v3 | v1 + unseen bias chosen on the training set | 4 | 59.65 | 69.27 | 64.10 | **89.99** | 58.73 | 50.2 |
+| v4a | v1, MLP composer → plain sum | 8 | 68.05 | 16.64 | 26.75 | 69.55 | 23.89 | 50.7 |
+| v4b | v1, learnable text residuals off | 9 | 69.95 | 12.57 | 21.31 | 63.15 | 16.48 | 48.4 |
+| v4c | v4a + residuals off | 10 | 70.45 | 16.02 | 26.11 | 66.84 | 23.70 | 50.9 |
+| **v4a.1** | **v4a + unseen bias (v3 recipe)** | 6 | 58.55 | **73.27** | **65.09** | 89.85 | **62.90** | **52.4** |
 | Baseline 2 (reference) | | 11 | 71.80 | 6.35 | 11.67 | 40.29 | | 52.6 |
 
-- v3 uses bias b = 3.45 (best epoch), chosen by the proxy run on a pseudo-unseen split of the training
-  set. The test set is never used to choose b. Without the bias (b = 0), v3's HM@1 is 21.81.
+- v3 / v4a.1 use bias b = 3.45 / 3.90 (best epoch), chosen by a proxy run on a pseudo-unseen split of
+  the training set. The test set is never used to choose b. Without the bias (b = 0), HM@1 is 21.81 /
+  22.18.
+- **2×2 ablation (v1, v4a, v4b, v4c; judged by AUC@1):** the sum composer adds about +2.3 AUC@1 whether
+  the residuals are on or off; the residuals change it by ±0.2. Single seed: ±1.5 is within noise.
+- **v4a.1** wins under the selection rule: HM@1 65.09 vs v3 64.10 (tie, < 3 points), HM@5 89.85 vs
+  89.99, and it leads at the last epoch (62.90 vs 58.73). Its AUC@1 is level with Baseline 2 (52.4 vs
+  52.6); AUC@5 is 87.5 vs 87.1.
 - AUC@1 (area under the seen-vs-unseen curve, from `src/calibrate.py`) does not depend on b. On AUC the
   VL model and Baseline 2 are close, so most of v3's HM gain comes from choosing b well.
-- The plot of all calibration curves is `results/calibration_curves.png`.
+- The plot of the calibration curves (Baseline 2, v1, v3, v4a–c) is `results/calibration_curves.png`.
+- Seen-test confusion matrices of v4a.1 (with b, and with b = 0 in `eval_b0/`) are in
+  `results/v4a.1/`; `results/cm_seen_crop_b2_vs_v4a1.png` compares the crop matrix with Baseline 2.
+  With b, 467 of 2000 seen images are predicted as an unseen composition (183 of them were right
+  without b), mostly similar diseases of the same crop (e.g. tomato leaf spots → tomato_early_blight).
+
+### Robustness to field-image conditions (`src/robustness.py`, `results/robustness/`)
+
+Every test image is re-evaluated under 8 synthetic shifts at two severities (lighting: dark,
+overexposed, low contrast; quality: blur, noise, JPEG; viewpoint: rotation + perspective; background:
+random occlusion). No retraining; the corruption of each image is fixed, so both models see the same
+images. Mean change of AUC@1 vs the clean test set (points):
+
+| group | mild (B2 / v4a.1) | strong (B2 / v4a.1) |
+|---|---|---|
+| lighting | −0.6 / −1.4 | −3.2 / −4.3 |
+| image quality | −9.7 / −6.6 | −26.0 / −20.9 |
+| viewpoint | −2.2 / +0.3 | −3.0 / −1.8 |
+| background (occlusion) | −2.4 / −3.0 | −10.4 / −9.1 |
+| all 8 | −4.4 / −3.3 | −12.7 / −10.8 |
+
+```bash
+python -m src.robustness --ckpt runs/b2_convnextv2t_initial/best.pt runs/vl_v4a.1_unseen_bias/best.pt
+```
 
 Each crop–disease composition is represented by a **vector built from text**, not by a row of a
 classifier. The image is projected into the same space, and the prediction is the composition
@@ -61,7 +97,11 @@ configs/vl_versions.yaml           version list read by vl.ipynb
 configs/vl_descriptions.json       readable names + visual descriptions (check the `_check` ones)
 configs/text_emb/*.npz             cached text vectors (committed; training does not need open_clip)
 scripts/build_text_embeddings.py   rebuild the text vectors (needs `pip install open_clip_torch`)
+configs/vl_v4a.yaml, vl_v4b.yaml, vl_v4c.yaml        2×2 ablation (composer × text residuals)
+configs/vl_v4a.1_proxy.yaml, vl_v4a.1.yaml           final version: proxy run, then main run
 src/vl_model.py  src/vl_train.py  src/vl_evaluate.py
+src/calibrate.py                   seen/unseen calibration curves and AUC
+src/robustness.py                  corrupted-test-set evaluation (lighting, quality, viewpoint, occlusion)
 ```
 
 ## Run
@@ -72,7 +112,9 @@ python -m src.vl_evaluate --ckpt runs/vl_convnextv2t_initial/best.pt
 ```
 
 `vl_evaluate` writes the same `eval/` files as Baseline 2 (`summary.csv`, confusion matrices,
-`unseen_per_class.csv`).
+`unseen_per_class.csv`). It applies the unseen bias stored in the checkpoint (v3, v4a.1);
+`--unseen_bias 0` evaluates the raw model into `eval_b0/`. The composition matrix CSV has an extra
+column counting seen images predicted as an unseen composition.
 
 Only after editing `vl_descriptions.json`, or to try another CLIP model, rebuild the text vectors:
 ```bash
@@ -92,12 +134,16 @@ by `VERSION` and compares all trained versions in section 10.
 | v1.2 | `configs/vl_v1.2.yaml` | `runs/vl_v1.2_logit_adjust_tau0.5` | v1.1 with `loss.logit_adjust_tau: 0.5` |
 | v2 | `configs/vl_v2.yaml` | `runs/vl_v2_attr_marginal` | v1.1 + attribute-marginal loss, `loss.attr_weight: 0.5` (rejected) |
 | v3 | `configs/vl_v3_proxy.yaml`, then `configs/vl_v3.yaml` | `runs/vl_v3_proxy_pseudo_unseen`, `runs/vl_v3_unseen_bias` | v1 + unseen bias b chosen on a pseudo-unseen split of the training set |
+| v4a | `configs/vl_v4a.yaml` | `runs/vl_v4a_sum` | v1 with `vl.compose: sum` |
+| v4b | `configs/vl_v4b.yaml` | `runs/vl_v4b_no_residual` | v1 with `vl.learn_residual: false` |
+| v4c | `configs/vl_v4c.yaml` | `runs/vl_v4c_sum_no_residual` | v4a with `vl.learn_residual: false` |
+| v4a.1 | `configs/vl_v4a.1_proxy.yaml`, then `configs/vl_v4a.1.yaml` | `runs/vl_v4a.1_proxy_pseudo_unseen`, `runs/vl_v4a.1_unseen_bias` | v4a + the v3 unseen bias (proxy re-trained with the sum composer) |
 
-**Selected final version: v1.1** (`runs/vl_v1.1_logit_adjust/best.pt`, epoch 4). Rule: highest
-best-epoch HM@1; gaps under 3 points are a tie, broken by HM@5, and the winner must also lead at the
-last epoch. v1.1 vs v1.2: HM@1 30.35 vs 28.16 (tie), HM@5 56.54 vs 59.87, last-epoch HM@1 25.43 vs
-21.45, so v1.1 was kept for its stable HM@1 lead. v1.2 has the best long-tail accuracy
-(balanced 55.8 vs 47.1).
+**Selected final version (provisional): v4a.1** (`runs/vl_v4a.1_unseen_bias/best.pt`, epoch 6,
+b = 3.90). Rule: highest best-epoch HM@1; gaps under 3 points are a tie, broken by HM@5, and the
+winner must also lead at the last epoch. v4a.1 vs v3: HM@1 65.09 vs 64.10 (tie), HM@5 89.85 vs 89.99,
+last-epoch HM@1 62.90 vs 58.73, so v4a.1 is kept for its stable lead. (Earlier pick: v1.1, before
+the unseen bias was added; v1.1 vs v1.2 was decided the same way.)
 
 Logit adjustment (Menon et al., ICLR 2021): during training only, `tau * log(prior)` is added to
 each seen composition's logit (prior = its share of the training images). The model then has to
@@ -130,9 +176,9 @@ add an entry to `configs/vl_versions.yaml`.
 |---|---|
 | do the visual descriptions help? | `vl.disease_key=dis_name` |
 | does the text help at all? (control) | `vl.text_source=random` |
-| learned composer vs plain sum | `vl.compose=sum` |
+| learned composer vs plain sum (done: v4a, v4c) | `vl.compose=sum` |
 | compose from parts vs one sentence per composition | `vl.compose=prompt vl.comp_key=comp_desc` |
-| learnable text corrections | `vl.learn_residual=false` |
+| learnable text corrections (done: v4b, v4c) | `vl.learn_residual=false` |
 
 ## Text-space sanity check (from `build_text_embeddings.py`)
 

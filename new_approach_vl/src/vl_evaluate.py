@@ -4,6 +4,10 @@
 
 Writes to <run_dir>/eval/: metrics.json, summary.csv, cm_seen_composition.{csv,png},
 cm_seen_crop.{csv,png}, cm_seen_disease.csv, unseen_per_class.csv.
+
+The unseen bias stored in the checkpoint (v3 / v4a.1; 0 for the others) is applied, as in training.
+--unseen_bias overrides it (e.g. 0 for the raw model). The composition matrix has one extra column,
+"(any unseen comp)", counting seen images predicted as an unseen composition.
 """
 import argparse
 import json
@@ -25,13 +29,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", required=True)
     ap.add_argument("--device", default="auto")
+    ap.add_argument("--unseen_bias", type=float, default=None, help="default: the checkpoint's value")
     args = ap.parse_args()
 
     device = get_device(args.device)
     ckpt = torch.load(args.ckpt, map_location="cpu", weights_only=False)
     cfg = ckpt["config"]
     amp = use_amp(cfg.get("amp", "auto"), device)
-    out_dir = os.path.join(os.path.dirname(args.ckpt), "eval")
+    bias = float(ckpt.get("unseen_bias", 0.0) if args.unseen_bias is None else args.unseen_bias)
+    out_dir = os.path.join(os.path.dirname(args.ckpt), "eval" if args.unseen_bias is None else f"eval_b{bias:g}")
     os.makedirs(out_dir, exist_ok=True)
 
     comps, crop_names, disease_names = label_space(cfg["data"]["root"])
@@ -42,9 +48,11 @@ def main():
     dcfg = model.backbone.pretrained_cfg
     _, val_loaders, _ = build_loaders(cfg, dcfg["mean"], dcfg["std"])
 
-    metrics, preds = evaluate(model, val_loaders, device, comp_ids, amp)
+    unseen_mask = torch.tensor(comps["unseen"].values)
+    metrics, preds = evaluate(model, val_loaders, device, comp_ids, amp, unseen_bias=bias, unseen_mask=unseen_mask)
+    print(f"unseen bias b = {bias:g}")
     with open(os.path.join(out_dir, "metrics.json"), "w") as f:
-        json.dump({"checkpoint": args.ckpt, "epoch": ckpt.get("epoch"), **metrics}, f, indent=2)
+        json.dump({"checkpoint": args.ckpt, "epoch": ckpt.get("epoch"), "unseen_bias": bias, **metrics}, f, indent=2)
 
     rows = [{"split": s, "task": t, "top1": metrics[f"{s}/{t}_top1"], "top5": metrics[f"{s}/{t}_top5"]}
             for s in ("seen", "unseen") for t in ("crop", "disease", "comp")]
@@ -58,7 +66,11 @@ def main():
     comp_pred = comp_ids[p["comp_logits"].argmax(1)].numpy()
     cm = confusion_matrix(p["comp"].numpy(), comp_pred, seen_comp_ids)
     comp_labels = comps.loc[seen_comp_ids, "comp_name"].values
-    pd.DataFrame(cm, index=comp_labels, columns=comp_labels).to_csv(os.path.join(out_dir, "cm_seen_composition.csv"))
+    to_unseen = [int(((p["comp"].numpy() == c) & np.isin(comp_pred, comps.index[comps["unseen"]].values)).sum())
+                 for c in seen_comp_ids]
+    pd.DataFrame(np.column_stack([cm, to_unseen]), index=comp_labels,
+                 columns=list(comp_labels) + ["(any unseen comp)"]).to_csv(os.path.join(out_dir, "cm_seen_composition.csv"))
+    print(f"seen images predicted as an unseen composition: {sum(to_unseen)} / {len(comp_pred)}")
     plot_cm(cm, comp_labels, "Seen test — crop-disease composition (row-normalised)",
             os.path.join(out_dir, "cm_seen_composition.png"))
 
