@@ -22,20 +22,21 @@ each method selects its checkpoint by HM@1 on it.
 | [`baseline_1/`](baseline_1/) | **Baseline 1** — two independent CNNs (ConvNeXt-Tiny), one for the crop and one for the disease; composition score = log p(crop) + log p(disease) | `baseline1_colab_v2.ipynb` (Google Colab, T4 GPU); results in `outputs/outputs/` |
 | [`baseline2_multitask/`](baseline2_multitask/) | **Baseline 2** — one ConvNeXt V2-Tiny backbone with a crop head and a disease head (multi-task); final version R1 (MixUp/CutMix, EMA, TTA + tuned temperatures) | `baseline2.ipynb`, `results_summary.ipynb`; see its README |
 | [`new_approach_vl/`](new_approach_vl/) | **Proposed approach** — vision-language composition embedding: each composition is a vector composed from frozen CLIP text vectors of the crop name and the disease descriptions, matched to a ConvNeXt V2-Tiny image vector; a bias on the unseen compositions is chosen on a pseudo-unseen split of the training set. Final version v4a.2 | `vl.ipynb` (self-contained); UI `app/app.py` |
-| [`comparison/`](comparison/) | Side-by-side comparison of the three methods | `comparison.ipynb` |
+| [`comparison/`](comparison/) | Side-by-side comparison of the methods (bias chosen on training data) | `comparison.ipynb` |
 
 ## Results (test set)
 
+Both methods with an unseen bias chosen on a pseudo-unseen split of the training set (never on the test
+set):
+
 | method | seen comp@1 | unseen comp@1 | HM@1 | HM@5 | AUC@1 |
 |---|---|---|---|---|---|
-| Baseline 1 | **69.3** | 9.6 | 16.9 | 56.3 | – |
-| Baseline 2 (R1) | 60.3 | 10.3 | 17.6 | 55.2 | 47.1 |
-| Proposed (v4a.2) | 61.0 | **74.9** | **67.2** | **91.1** | **54.4** |
+| Baseline 2 (R1) | 49.3 | **76.7** | 59.97 | 87.41 | 47.1 |
+| Proposed (v4a.2) | **61.0** | 74.9 | **67.22** | **91.06** | **54.4** |
 
-AUC@1 is the area under the seen-vs-unseen accuracy curve as a bias on the unseen compositions is
-swept; it does not depend on any single bias. Details, confusion matrices, per-class unseen accuracy
-and robustness: [`comparison/`](comparison/). The comparison is **preliminary** until the Baseline 1
-and Baseline 2 R1 checkpoints are published.
+AUC@1 is the area under the seen-vs-unseen accuracy curve as the bias is swept; it does not depend on any
+single bias. Details and robustness: [`comparison/`](comparison/). Baseline 1 will be added once it has an
+unseen bias chosen on training data.
 
 ## Data and checkpoints
 
