@@ -1,0 +1,12 @@
+{
+  "protocol": "no bias, no temperature, no TTA: raw log p(crop)+log p(disease) over the 333 candidate compositions (the comparison's 'without bias' protocol)",
+  "checkpoint": "E:\\c6bc4fd4-3a53-476d-9174-5947f339553c\\COS30082-Group-12\\baseline2_multitask\\runs\\b2_convnextv2t_r1\\best.pt",
+  "epoch": 3,
+  "bias": 0.0,
+  "seen_top1": 0.6029999852180481,
+  "seen_top5": 0.8529999852180481,
+  "unseen_top1": 0.08494475483894348,
+  "unseen_top5": 0.38604971766471863,
+  "hm_top1": 0.14891221032663254,
+  "hm_top5": 0.5315370363195084
+}
