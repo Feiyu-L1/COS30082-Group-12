@@ -4,14 +4,13 @@ Upload a leaf image -> predicted crop-disease composition (Top-5), crop and dise
 and the training images it matches (nearest neighbours in the model's feature space + examples of
 the predicted class).
 
-    python app/app.py                                   # runs/vl_v4a.2_unseen_bias/best.pt
+    python app/app.py                                   # runs/vl_v4a.2_bestseen/best.pt
     python app/app.py --ckpt path/a.pt --ckpt path/b.pt # several checkpoints, switchable in the UI
 
-The checkpoint is the one trained in vl.ipynb (or downloaded from the GitHub release vl-v4a.2).
-The unseen bias b stored in it (chosen on training data) is added to the unseen compositions'
-scores, exactly as in the notebook's evaluation, and the crop / disease predictions are recomputed
-from the biased composition scores. This file is self-contained: the model definition below
-matches the one in vl.ipynb.
+Run it from new_approach_vl/. The checkpoint is the one trained in vl.ipynb (or downloaded from the
+GitHub release vl-v4a.2-final). All 333 compositions are scored the same way, exactly as in the
+notebook's evaluation, and the crop / disease predictions are read from the composition scores.
+This file is self-contained: the model definition below matches the one in vl.ipynb.
 """
 import argparse
 import json
@@ -49,12 +48,11 @@ def label_space(root):
     return comps, crop_names, disease_names
 
 
-def image_dir_of(cfg):
-    d = cfg["data"]
-    for key in ("cache_dir", "image_dir"):          # resized cache, if present
-        if d.get(key) and os.path.isdir(d[key]):
-            return d[key]
-    return os.path.join(d["root"], "DPD_Small_dataset")
+def image_dir_of(root, cache):
+    """The notebook's resized image cache if present, else the original images."""
+    if cache and os.path.isdir(cache):
+        return cache
+    return os.path.join(root, "DPD_Small_dataset")
 
 
 def get_device(name="auto"):
@@ -116,31 +114,28 @@ def pretty(name):
 
 
 class Identifier:
-    def __init__(self, ckpt_path, device="auto"):
+    def __init__(self, ckpt_path, device="auto", root="data/DPD_Small", cache="data/cache_256"):
         self.device = get_device(device)
         ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
         cfg = self.cfg = ckpt["config"]
         self.epoch = ckpt.get("epoch")
         self.metrics = ckpt.get("metrics", {})
-        root = cfg["data"]["root"]
+        self.root = root
         self.comps, self.crop_names, self.disease_names = label_space(root)
         self.comp_crop = torch.tensor(self.comps["crop"].values, device=self.device)
         self.comp_disease = torch.tensor(self.comps["disease"].values, device=self.device)
-        self.unseen_bias = float(ckpt.get("unseen_bias", 0.0))
-        self.unseen_mask = torch.tensor(self.comps["unseen"].values, device=self.device)
         self.model = VLCompNet(cfg["model"]["backbone"], ckpt["model"]).to(self.device).eval()
         dcfg = self.model.backbone.pretrained_cfg
         size = cfg["data"]["img_size"]
         self.tf = T.Compose([T.Resize(int(round(size / 0.875))), T.CenterCrop(size), T.ToTensor(),
                              T.Normalize(dcfg["mean"], dcfg["std"])])
-        self.image_dir = image_dir_of(cfg)
+        self.image_dir = image_dir_of(root, cache)
         self.train_df = read_csv(root, "DPD_Small_train.csv")
         self.train_feats = self._train_embeddings(ckpt_path)
 
     def _forward(self, x):
-        """(composition, crop, disease scores, image vector), with the unseen bias applied."""
+        """(composition, crop, disease scores, image vector)."""
         comp, f = self.model(x)
-        comp = comp + self.unseen_bias * self.unseen_mask.float()
         crop = group_logsumexp(comp, self.comp_crop, len(self.crop_names))
         dis = group_logsumexp(comp, self.comp_disease, len(self.disease_names))
         return comp, crop, dis, f
@@ -237,23 +232,21 @@ def checkpoint_choices(paths):
 class ModelRegistry:
     """Loads checkpoints on first use and keeps them in memory for instant switching."""
 
-    def __init__(self, paths, device="auto"):
-        self.device = device
+    def __init__(self, paths, device="auto", root="data/DPD_Small", cache="data/cache_256"):
+        self.device, self.root, self.cache = device, root, cache
         self.choices = checkpoint_choices(paths)
         self.loaded = {}
 
     def get(self, label):
         path = self.choices[label]
         if path not in self.loaded:
-            self.loaded[path] = Identifier(path, self.device)
+            self.loaded[path] = Identifier(path, self.device, self.root, self.cache)
         return self.loaded[path]
 
 
 def model_info(ident, path):
     m = ident.metrics
     kind = "vision-language composition model"
-    if ident.unseen_bias:
-        kind += f" · unseen bias b = {ident.unseen_bias:.2f} (chosen on training data)"
     lines = [f"**Model:** {kind}",
              f"**Backbone:** `{ident.cfg['model']['backbone']}`",
              f"**Epoch:** {ident.epoch} · device `{ident.device}`",
@@ -264,9 +257,9 @@ def model_info(ident, path):
     return "  \n".join(lines)
 
 
-def example_images(cfg, n_seen=4, n_unseen=4, seed=0):
+def example_images(ident, n_seen=4, n_unseen=4, seed=0):
     """A few test images (seen and unseen compositions) for one-click demo."""
-    root, image_dir = cfg["data"]["root"], image_dir_of(cfg)
+    root, image_dir = ident.root, ident.image_dir
     out = []
     for name, n in [("DPD_Small_test_seen.csv", n_seen), ("DPD_Small_test_unseen.csv", n_unseen)]:
         df = read_csv(root, name).drop_duplicates("comp").sample(n, random_state=seed)
@@ -309,7 +302,7 @@ def build_ui(registry, default_label):
                 with gr.Row():
                     clear = gr.ClearButton(value="Clear")
                     btn = gr.Button("Identify", variant="primary")
-                gr.Examples(example_images(default.cfg), inputs=inp, label="Try an example (test set)",
+                gr.Examples(example_images(default), inputs=inp, label="Try an example (test set)",
                             examples_per_page=8)
             with gr.Column(scale=1):
                 summary = gr.Markdown("Prediction will appear here.")
@@ -335,17 +328,19 @@ def build_ui(registry, default_label):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", action="append", default=None,
-                    help="checkpoint(s) to offer; default: runs/vl_v4a.2_unseen_bias/best.pt")
+                    help="checkpoint(s) to offer; default: runs/vl_v4a.2_bestseen/best.pt")
+    ap.add_argument("--data-root", default="data/DPD_Small", help="folder with the three CSVs")
+    ap.add_argument("--cache", default="data/cache_256", help="resized image cache built by vl.ipynb")
     ap.add_argument("--device", default="auto")
     ap.add_argument("--port", type=int, default=int(os.environ.get("PORT", 0)) or None,
                     help="default: $PORT, else first free port from 7860")
     a = ap.parse_args()
-    paths = a.ckpt or ["runs/vl_v4a.2_unseen_bias/best.pt"]
+    paths = a.ckpt or ["runs/vl_v4a.2_bestseen/best.pt"]
     missing = [p for p in paths if not os.path.exists(p)]
     if missing:
         raise SystemExit(f"checkpoint not found: {missing} (train it in vl.ipynb or download it from "
-                         "the GitHub release vl-v4a.2)")
-    registry = ModelRegistry(paths, a.device)
+                         "the GitHub release vl-v4a.2-final)")
+    registry = ModelRegistry(paths, a.device, a.data_root, a.cache)
     default_label = next(iter(registry.choices))
     demo = build_ui(registry, default_label)
     demo.launch(server_port=a.port, allowed_paths=[registry.get(default_label).image_dir])
