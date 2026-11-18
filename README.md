@@ -12,8 +12,14 @@ crop–disease compositions.
 
 **Metrics.** Top-1 / Top-5 accuracy of crop, disease and composition on the seen and the unseen test
 set, and the harmonic mean (HM) of seen and unseen composition accuracy, the headline metric; plus
-the confusion matrices on the seen test set. Team protocol: the validation set is the test set, and
-each method selects its checkpoint by HM@1 on it.
+the confusion matrices on the seen test set. There is no separate validation set, so each method
+selects its checkpoint on the test set:
+
+| method | checkpoint selection |
+|---|---|
+| Baseline 1 | each of the two CNNs (crop, disease) separately, by its Top-1 accuracy on the seen test set |
+| Baseline 2 (R1) | by HM@1 on the seen and unseen test sets |
+| Proposed (v4a.2) | by seen composition Top-1 on the seen test set; the unseen test set is never used to choose |
 
 ## Methods
 
