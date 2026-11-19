@@ -53,7 +53,9 @@ train:
   warmup_epochs: 1
   min_lr: 1.0e-6
   grad_clip: 1.0
-  select_metric: hm_top1
+  select_metric: seen/comp_top1   # protocol-aligned with Baseline 1 and the proposed method:
+                                  # checkpoint chosen by SEEN composition top-1 only; the unseen
+                                  # test images never influence selection
   max_steps_per_epoch: null
   ema_decay: 0.999          # 0 disables EMA
   mixup_alpha: 0.2          # 0 disables MixUp/CutMix
