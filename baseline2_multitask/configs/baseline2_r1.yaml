@@ -4,7 +4,8 @@
 #     crop<->disease co-occurrence shortcut that sinks the unseen disease head
 #   - EMA weights (train.ema_decay) — stabilises the swinging unseen metrics
 #   - RandomErasing (augment.random_erasing) + wider RRC + rotation 30
-#   - 30 epochs (MixUp needs longer), batch 32 + lr 1e-3 = identical to the initial config, so R0 vs R1
+#   - 15 epochs (best HM checkpoints land at epochs 3-5; beyond that unseen accuracy decays),
+#     batch 32 + lr 1e-3 = identical to the initial config, so R0 vs R1
 #     differ ONLY in the recipe, a clean ablation)
 # Evaluate the best checkpoint with:
 #   python -m src.evaluate --ckpt runs/b2_convnextv2t_r1/best.pt --tta --tune-temp
@@ -45,7 +46,7 @@ loss:
 
 train:
   warmup_frozen_epochs: 2
-  epochs: 30
+  epochs: 15
   lr: 1.0e-3
   backbone_lr_mult: 0.1
   weight_decay: 0.05

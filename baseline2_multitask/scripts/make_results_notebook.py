@@ -74,7 +74,8 @@ LABEL = {"v1": "v1 (Mac, initial)", "b2_convnextv2t_initial": "v1 + TTA + tuned 
          "b2_r1_ls005": "R1 + label_smoothing=0.05",
          "b2_r1_ls015": "R1 + label_smoothing=0.15",
          "b2_r1_blr005": "R1 + backbone_lr_mult=0.05",
-         "b2_r1_blr02": "R1 + backbone_lr_mult=0.2"}
+         "b2_r1_blr02": "R1 + backbone_lr_mult=0.2",
+         "b2_r1_e15": "R1 recipe, 15-epoch rerun (ep5)"}
 def label(name):
     return LABEL.get(name, name)
 
