@@ -1,5 +1,7 @@
 # Member C: visual compositional recognition
 
+**Final Member C submission:** the classification-only model configured in `control.json`. It uses separate crop and disease classifiers, with contrastive loss and training sample reweighting disabled. The contrastive variant is kept as an ablation.
+
 This experiment tests whether supervised contrastive learning improves recognition of unseen crop–disease combinations. A pretrained ConvNeXt V2 Tiny feeds separate crop and disease classifiers. Two independent 128-dimensional projections apply supervised contrastive loss to two augmented views per image. Crop positives share a crop label; disease positives share a disease label. The control uses the same architecture and augmentations with contrastive weight 0 instead of 0.1.
 
 At inference, each of the 333 candidate combinations is scored by adding the crop and disease log probabilities. The results below use zero unseen bias, with no temperature scaling or test-time augmentation.
@@ -11,7 +13,7 @@ At inference, each of the 333 candidate combinations is scored by adding the cro
 
 Both runs used the official DPD Small splits, seed 42, and 15 epochs, freezing the backbone for the first two epochs. The table selects the highest seen composition Top-1 from each completed run's recorded history. Ties go to the earliest epoch. The official seen test split serves as validation for this selection. The historical runs logged unseen scores each epoch; the reproduction code evaluates unseen only after selecting the checkpoint. See [results.json](results.json) for the full historical metrics, stored as fractions.
 
-Adding contrastive learning lowered unseen Top-1 by 0.69 percentage points and HM@1 by 1.21 points in this comparison. Both variants scored below the published group methods in the [comparison table](../comparison/README.md). That table notes differences in checkpoint selection and reports test-time augmentation for B2. These single-seed results support retaining this submission as an exploratory comparison. The cross-crop disease reweighting experiment is ongoing and is outside the reported comparison.
+Adding contrastive learning lowered unseen Top-1 by 0.69 percentage points and HM@1 by 1.21 points in this comparison. Both variants scored below the published group methods in the [comparison table](../comparison/README.md). That table notes differences in checkpoint selection and reports test-time augmentation for B2. These single-seed results support choosing classification only for the Member C submission. The table reports the two completed classification and contrastive runs.
 
 ## Reproduce
 
