@@ -1,0 +1,60 @@
+{
+  "backbone": {
+    "library": "timm",
+    "model_name": "convnextv2_tiny.fcmae_ft_in22k_in1k",
+    "pretrained": true,
+    "num_classes": 0,
+    "drop_rate": 0.2,
+    "drop_path_rate": 0.1,
+    "source": "https://huggingface.co/timm/convnextv2_tiny.fcmae_ft_in22k_in1k"
+  },
+  "data": {
+    "root": "data/DPD_Small",
+    "image_subdirectory": "DPD_Small_dataset",
+    "train_csv": "DPD_Small_train.csv",
+    "seen_evaluation_csv": "DPD_Small_test_seen.csv",
+    "unseen_evaluation_csv": "DPD_Small_test_unseen.csv",
+    "csv_has_header": false,
+    "split_protocol": "official",
+    "cache_short_side": 256,
+    "cache_jpeg_quality": 95
+  },
+  "augment": {
+    "rrc_scale": [
+      0.6,
+      1.0
+    ],
+    "hflip": 0.5,
+    "vflip": 0.0,
+    "rotation": 15,
+    "color_jitter": 0.2
+  },
+  "training": {
+    "image_size": 224,
+    "projection_dim": 128,
+    "batch_size": 32,
+    "epochs": 15,
+    "backbone_lr_mult": 0.1,
+    "head_lr": 0.001,
+    "weight_decay": 0.05,
+    "warmup_frozen_epochs": 2,
+    "warmup_epochs": 1,
+    "min_lr": 1e-06,
+    "label_smoothing": 0.1,
+    "lambda_crop": 1.0,
+    "lambda_disease": 1.0,
+    "select_metric": "seen/comp_top1",
+    "num_workers": 4,
+    "eval_batch_size": 64,
+    "drop_last": true,
+    "grad_checkpointing": true,
+    "temperature": 0.1,
+    "contrastive_weight": 0.0,
+    "grad_clip": 1.0,
+    "amp": true,
+    "amp_dtype": "bfloat16",
+    "seed": 42,
+    "classifier_input": "backbone",
+    "batch_sampler": "random"
+  }
+}

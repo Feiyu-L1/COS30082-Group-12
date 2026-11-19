@@ -1,0 +1,26 @@
+# Member C: visual compositional recognition
+
+This experiment tests whether supervised contrastive learning improves recognition of unseen crop–disease combinations. A pretrained ConvNeXt V2 Tiny feeds separate crop and disease classifiers. Two independent 128-dimensional projections apply supervised contrastive loss to two augmented views per image. Crop positives share a crop label; disease positives share a disease label. The control uses the same architecture and augmentations with contrastive weight 0 instead of 0.1.
+
+At inference, each of the 333 candidate combinations is scored by adding the crop and disease log probabilities. The results below use zero unseen bias, with no temperature scaling or test-time augmentation.
+
+| Variant | Selected epoch | Seen comp@1 | Unseen comp@1 | HM@1 | HM@5 |
+|---|---:|---:|---:|---:|---:|
+| Classification only | 13 | 72.20% | 5.46% | 10.14% | 42.38% |
+| Classification + supervised contrastive learning | 15 | 72.10% | 4.77% | 8.94% | 42.23% |
+
+Both runs used the official DPD Small splits, seed 42, and 15 epochs, freezing the backbone for the first two epochs. The table selects the highest seen composition Top-1 from each completed run's recorded history. Ties go to the earliest epoch. The official seen test split serves as validation for this selection. The historical runs logged unseen scores each epoch; the reproduction code evaluates unseen only after selecting the checkpoint. See [results.json](results.json) for the full historical metrics, stored as fractions.
+
+Adding contrastive learning lowered unseen Top-1 by 0.69 percentage points and HM@1 by 1.21 points in this comparison. Both variants scored below the published group methods in the [comparison table](../comparison/README.md). That table notes differences in checkpoint selection and reports test-time augmentation for B2. These single-seed results support retaining this submission as an exploratory comparison. The cross-crop disease reweighting experiment is ongoing and is outside the reported comparison.
+
+## Reproduce
+
+From this directory, install dependencies from `requirements.txt` using a CUDA-capable PyTorch build for GPU training. Place the official dataset in `data/DPD_Small` with the three CSV files and the `DPD_Small_dataset` image folder, or use `--data-root` to point to your copy.
+
+```sh
+python train.py --config control.json --output runs/control
+python train.py --config contrastive.json --output runs/contrastive
+python evaluate.py --checkpoint runs/contrastive/best.pt --output runs/contrastive_eval
+```
+
+Training writes the selected weights to `best.pt` and final seen/unseen metrics to `best_metrics.json`. Model weights and dataset images are not bundled.
