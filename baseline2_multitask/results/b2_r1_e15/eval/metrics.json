@@ -1,0 +1,30 @@
+{
+  "checkpoint": "runs/b2_r1_e15/best.pt",
+  "epoch": 5,
+  "selection": "raw",
+  "tta": true,
+  "temp": {
+    "crop": 0.3,
+    "disease": 3.5
+  },
+  "seen/crop_top1": 0.906,
+  "seen/crop_top5": 0.978,
+  "seen/disease_top1": 0.6705,
+  "seen/disease_top5": 0.9075,
+  "seen/comp_top1": 0.6535,
+  "seen/comp_top5": 0.8865,
+  "unseen/crop_top1": 0.7810773480662984,
+  "unseen/crop_top5": 0.9026243093922652,
+  "unseen/disease_top1": 0.09530386740331492,
+  "unseen/disease_top5": 0.3687845303867403,
+  "unseen/comp_top1": 0.08425414364640885,
+  "unseen/comp_top5": 0.4212707182320442,
+  "hm_top1": 0.14926404235641244,
+  "hm_top5": 0.571134506234514,
+  "tuned/seen/comp_top1": 0.65,
+  "tuned/seen/comp_top5": 0.879,
+  "tuned/unseen/comp_top1": 0.10082872928176796,
+  "tuned/unseen/comp_top5": 0.4585635359116022,
+  "tuned/hm_top1": 0.17457689477557028,
+  "tuned/hm_top5": 0.6027038525561856
+}

@@ -1,0 +1,12 @@
+{
+  "protocol": "no bias, no temperature, no TTA: raw log p(crop)+log p(disease) over the 333 candidate compositions (the comparison's 'without bias' protocol)",
+  "checkpoint": "runs/b2_r1_e15_selseen/best.pt",
+  "epoch": 12,
+  "bias": 0.0,
+  "seen_top1": 0.7235000133514404,
+  "seen_top5": 0.9179999828338623,
+  "unseen_top1": 0.03867403417825699,
+  "unseen_top5": 0.2631215453147888,
+  "hm_top1": 0.07342329310480164,
+  "hm_top5": 0.40901053503072804
+}

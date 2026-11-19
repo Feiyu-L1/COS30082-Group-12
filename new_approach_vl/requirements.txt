@@ -6,11 +6,7 @@ torchvision
 timm>=1.0
 pandas
 numpy
-scikit-learn
 matplotlib
-pyyaml
 tqdm
-gradio>=5        # UI only (app/app.py)
-ipykernel        # vl.ipynb
-nbconvert
-open_clip_torch  # only for reference/scripts/build_*_embeddings.py (not needed to train)
+ipykernel        # to run vl.ipynb
+gradio>=5         # only for app/app.py

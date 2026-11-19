@@ -1,0 +1,18 @@
+{
+  "epoch": 12,
+  "selection": "raw",
+  "seen/crop_top1": 0.9275,
+  "seen/crop_top5": 0.977,
+  "seen/disease_top1": 0.7345,
+  "seen/disease_top5": 0.935,
+  "seen/comp_top1": 0.7235,
+  "seen/comp_top5": 0.918,
+  "unseen/crop_top1": 0.7430939226519337,
+  "unseen/crop_top5": 0.8743093922651933,
+  "unseen/disease_top1": 0.0856353591160221,
+  "unseen/disease_top5": 0.2776243093922652,
+  "unseen/comp_top1": 0.03867403314917127,
+  "unseen/comp_top5": 0.26312154696132595,
+  "hm_top1": 0.07342329118144882,
+  "hm_top5": 0.4090105387238461
+}
