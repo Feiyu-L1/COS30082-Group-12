@@ -44,6 +44,10 @@ Over three seeds (42, 0, 1) with the same settings (mean ± standard deviation):
    - On Colab, follow the instructions at the top of the notebook.
 4. Optional web demo (Gradio): `python app/app.py` from this folder, after the checkpoint is in place.
    Upload a leaf image to see the Top-5 crop–disease compositions and the most similar training images.
+   Crop and disease are shown in green when right and red when wrong (for test images), and every
+   composition is tagged seen or unseen. A second tab compares all four models on the same image; give
+   the other checkpoints with `--b1-crop`, `--b1-disease`, `--b2` and `--alt` (see `python app/app.py -h`).
+   A model whose checkpoint is missing is shown as not loaded.
 
 ## Folder
 
@@ -51,7 +55,7 @@ Over three seeds (42, 0, 1) with the same settings (mean ± standard deviation):
 |---|---|
 | `vl.ipynb` | the method: all code and results |
 | `requirements.txt` | Python packages |
-| `app/app.py` | web demo of the trained model (Gradio) |
+| `app/app.py` | web demo (Gradio): the proposed model, plus a side-by-side comparison of all four models |
 | `inputs/text_emb/ViT-B-16_openai_multi.npz` | pre-computed CLIP ViT-B/16 text vectors of the crop names and disease descriptions (so CLIP is not needed) |
 | `inputs/vl_descriptions.json`, `inputs/vl_descriptions_extra.json` | the disease descriptions behind the vectors |
 | `results/v4a.2_bestseen/history.csv` | per-epoch training loss and test accuracies of the final run |
