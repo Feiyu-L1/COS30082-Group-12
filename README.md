@@ -59,6 +59,7 @@ Datasets (`data/`) and model checkpoints (`*.pt`, `*.pth`) are not committed.
 | [`b1-final`](https://github.com/Feiyu-L1/COS30082-Group-12/releases/tag/b1-final) | Baseline 1, crop and disease networks |
 | [`b2-final`](https://github.com/Feiyu-L1/COS30082-Group-12/releases/tag/b2-final) | Baseline 2 final (R1, epoch 12) and the previous checkpoint |
 | [`vl-v4a.2-final`](https://github.com/Feiyu-L1/COS30082-Group-12/releases/tag/vl-v4a.2-final) | Proposed approach, final version v4a.2 (no unseen bias) |
+| [`alt-final`](https://github.com/Feiyu-L1/COS30082-Group-12/releases/tag/alt-final) | Alternative approach (not selected), epoch 13 |
 
 ## User interfaces
 

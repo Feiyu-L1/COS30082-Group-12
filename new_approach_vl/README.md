@@ -47,6 +47,14 @@ Over three seeds (42, 0, 1) with the same settings (mean ± standard deviation):
    Crop and disease are shown in green when right and red when wrong (for test images), and every
    composition is tagged seen or unseen. A second tab compares all four models on the same image; give
    the other checkpoints with `--b1-crop`, `--b1-disease`, `--b2` and `--alt` (see `python app/app.py -h`).
+   By default they are read from `checkpoints/` in this folder:
+
+   | model | default path | download from release |
+   |---|---|---|
+   | Baseline 1 | `checkpoints/b1/crop_model.pth`, `checkpoints/b1/disease_model.pth` | [b1-final](https://github.com/Feiyu-L1/COS30082-Group-12/releases/tag/b1-final) |
+   | Baseline 2 | `checkpoints/b2/best.pt` (save `b2_r1_ep12_15ep_selseen.pt` under this name) | [b2-final](https://github.com/Feiyu-L1/COS30082-Group-12/releases/tag/b2-final) |
+   | Alternative approach | `checkpoints/alt/best.pt` (save `member_c_model.pt` under this name) | [alt-final](https://github.com/Feiyu-L1/COS30082-Group-12/releases/tag/alt-final) |
+
    A model whose checkpoint is missing is shown as not loaded.
 
 ## Folder
