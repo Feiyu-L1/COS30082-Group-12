@@ -26,3 +26,5 @@ python evaluate.py --checkpoint runs/contrastive/best.pt --output runs/contrasti
 ```
 
 Training writes the selected weights to `best.pt` and final seen/unseen metrics to `best_metrics.json`. Model weights and dataset images are not bundled.
+
+The 2026-11-20 reproduction selected epoch 13 by seen composition Top-1 and reproduced the classification-only row above. Its metrics and selection history are recorded under `final_reproduction` in results.json. The local inference archive, `member_c_model.pt.zip`, contains both classification heads and its matching metrics.
