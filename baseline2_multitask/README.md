@@ -1,14 +1,19 @@
 # Baseline 2 — Multi-task CNN (crop + disease) · v1 + recipe-tuned R1
 
+> **Final (reported) model** = R1 recipe, 15 epochs, epoch 12 selected by seen composition Top-1
+> (the same rule as Baseline 1 and the proposed approach; unseen test images never influence the
+> choice), raw scores (no TTA, no temperature): seen comp@1 72.35 / unseen comp@1 3.87 /
+> HM@1 7.34 / HM@5 40.90. Results: `results/b2_r1_e15_selseen/`. Checkpoint
+> `b2_r1_ep12_15ep_selseen.pt` in the
+> [b2-final release](https://github.com/Feiyu-L1/COS30082-Group-12/releases/tag/b2-final), which
+> also holds the previous HM@1-selected R1 checkpoint (`b2_r1_ep3_30ep_hmsel.pt`).
+>
 > **v1** = initial model (before hyperparameter tuning).
-> Results: `results/v1/` (Mac M1 Pro). Checkpoint `best.pt` (112 MB, too big for git): download
-> from the [v1 release](https://github.com/Feiyu-L1/COS30082-Group-12/releases/tag/v1) and put
-> it at `runs/b2_convnextv2t_initial/best.pt` to evaluate it, start tuning from it, or use it in
-> the UI.
+> Results: `results/v1/` (Mac M1 Pro). Its checkpoint is no longer published.
 > **R0** = the initial config re-run on Windows/RTX 4060 (fair reference for Windows numbers):
 > `results/r0_win/`. **R1** = same backbone and architecture, recipe-tuned (multi-task
-> MixUp/CutMix, EMA, RandomErasing, 30 epochs): `results/r1/`, config
-> `configs/baseline2_r1.yaml`. `results_summary.ipynb` shows all assignment-required metrics
+> MixUp/CutMix, EMA, RandomErasing; first run 30 epochs): `results/r1/`; config
+> `configs/baseline2_r1.yaml` (now 15 epochs, selection by seen composition Top-1, as in the final model). `results_summary.ipynb` shows all assignment-required metrics
 > (Top-1/Top-5, harmonic mean, confusion matrices) for every run side by side.
 
 A shared ConvNeXt V2-Tiny backbone (`convnextv2_tiny.fcmae_ft_in22k_in1k`, timm) with two
@@ -30,10 +35,11 @@ linear heads: crop (55 classes) and disease (175 classes).
   (`train.mixup_alpha`/`cutmix_prob`; one permutation and λ shared by both labels — this attacks
   the crop↔disease co-occurrence shortcut), EMA weights (`train.ema_decay`; both raw and EMA are
   evaluated each epoch and the better one becomes that epoch's `best.pt` candidate), RandomErasing
-  (`augment.random_erasing`), rotation ±30°, wider RRC, 30 epochs. All new keys default to off,
+  (`augment.random_erasing`), rotation ±30°, wider RRC, 30 epochs (15 in the final run). All new keys default to off,
   so old configs run unchanged.
 - **Validation:** the validation set is the test set (seen + unseen), as the team decided. The
-  best checkpoint is selected by `hm_top1`, so test numbers are slightly optimistic. Say this in
+  final model is selected by seen composition Top-1 (`train.select_metric: seen/comp_top1`). The
+  earlier runs below were selected by `hm_top1`, so their test numbers are slightly optimistic. Say this in
   the report. Note: on Windows both runs selected an *early* epoch (2/3) — unseen accuracy
   spikes while the backbone is still near-frozen, then decays as seen accuracy grows, so
   HM@1-based selection favours undertrained checkpoints. Report the final-epoch model as well.
@@ -52,7 +58,7 @@ app/app.py                       user interface (Gradio)
 baseline2.ipynb                  training log + results notebook (v1, Mac)
 results_summary.ipynb            all runs vs assignment metrics (auto-generated)
 src/model.py  src/data.py  src/engine.py  src/metrics.py
-results/<run>/                   committed results (v1, r0_win, r1)
+results/<run>/                   committed results (v1, r0_win, r1, tuning runs b2_r1_*; final: b2_r1_e15_selseen)
 runs/<run_name>/                 local runs: config.yaml, history.csv, best.pt, last.pt, eval/
 ```
 
@@ -180,6 +186,9 @@ epoch. Full numbers: `results_summary.ipynb` / `results/*/eval/`.
 | R0 initial cfg, final @ep15 | 72.15 | 5.66 | 10.50 | 41.24 |
 | **R1 recipe, best @ep3** | 60.30 | **10.29** | **17.58** | **55.15** |
 | R1 recipe, final @ep30 | 72.10 | 2.83 | 5.45 | 37.29 |
+
+The final reported model is not in this table: R1, 15 epochs, epoch 12 selected by seen
+composition Top-1, raw scores: 72.35 / 3.87 / 7.34 / 40.90 (`results/b2_r1_e15_selseen/`).
 
 What we learned (report material):
 
