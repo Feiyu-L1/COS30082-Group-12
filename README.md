@@ -18,15 +18,17 @@ selects its checkpoint on the test set:
 | method | checkpoint selection |
 |---|---|
 | Baseline 1 | each of the two CNNs (crop, disease) separately, by its Top-1 accuracy on the seen test set |
-| Baseline 2 (R1) | by HM@1 on the seen and unseen test sets |
+| Baseline 2 (R1) | by seen composition Top-1 on the seen test set |
+| Alternative | by seen composition Top-1 on the seen test set |
 | Proposed (v4a.2) | by seen composition Top-1 on the seen test set; the unseen test set is never used to choose |
 
 ## Methods
 
 | folder | method | entry point |
 |---|---|---|
-| [`baseline_1/`](baseline_1/) | **Baseline 1** — two independent CNNs (ConvNeXt-Tiny), one for the crop and one for the disease; composition score = log p(crop) + log p(disease) | `baseline1_colab_v2.ipynb` (Google Colab, T4 GPU); results in `outputs/outputs/` |
-| [`baseline2_multitask/`](baseline2_multitask/) | **Baseline 2** — one ConvNeXt V2-Tiny backbone with a crop head and a disease head (multi-task); final version R1 (MixUp/CutMix, EMA, TTA + tuned temperatures) | `baseline2.ipynb`, `results_summary.ipynb`; see its README |
+| [`baseline1_convnextv2/`](baseline1_convnextv2/) | **Baseline 1** — two independent CNNs (ConvNeXt V2-Tiny), one for the crop and one for the disease; composition score = log p(crop) + log p(disease) | `baseline1_convnextv2_colab.ipynb` (Google Colab, T4 GPU); results in `outputs_v2/` |
+| [`baseline2_multitask/`](baseline2_multitask/) | **Baseline 2** — one ConvNeXt V2-Tiny backbone with a crop head and a disease head (multi-task); final version R1 (MixUp/CutMix, 15 epochs, raw scores) | `baseline2.ipynb`, `results_summary.ipynb`; see its README |
+| [`member_c_visual_composition/`](member_c_visual_composition/) | **Alternative approach** (not selected) — ConvNeXt V2-Tiny with separate crop and disease classifiers; a supervised contrastive loss was tested and not kept | `train.py --config control.json`; see its README |
 | [`new_approach_vl/`](new_approach_vl/) | **Proposed approach** — vision-language composition embedding: each composition is a vector composed from frozen CLIP text vectors of the crop name and the disease descriptions, matched to a ConvNeXt V2-Tiny image vector; unseen compositions get their vectors from text alone. Final version v4a.2 | `vl.ipynb` (self-contained); UI `app/app.py` |
 | [`comparison/`](comparison/) | Side-by-side comparison of the methods (b = 0) | `comparison.ipynb` |
 
@@ -36,15 +38,16 @@ All methods with no unseen bias (b = 0): every composition is scored as the mode
 
 | method | seen comp@1 | unseen comp@1 | HM@1 | HM@5 |
 |---|---|---|---|---|
-| Baseline 1 | 69.3 | 9.6 | 16.87 | 56.31 |
-| Baseline 2 (R1) | 60.7 | 8.0 | 14.15 | 53.09 |
+| Baseline 1 | 69.3 | 9.7 | 17.09 | 57.15 |
+| Baseline 2 (R1) | 72.4 | 3.9 | 7.34 | 40.90 |
+| Alternative | 72.2 | 5.5 | 10.14 | 42.38 |
 | Proposed (v4a.2) | **71.7** | **16.4** | **26.74** | **70.76** |
 
 Details and robustness: [`comparison/`](comparison/).
 
 ## Data and checkpoints
 
-Datasets (`data/`) and model checkpoints (`*.pt`) are not committed.
+Datasets (`data/`) and model checkpoints (`*.pt`, `*.pth`) are not committed.
 
 - **Dataset:** each method's README says where to put DPD-Small (for Baseline 2 and the proposed
   approach: `data/DPD_Small/` inside the method's folder; Baseline 1 reads it from Colab paths set in
@@ -53,9 +56,9 @@ Datasets (`data/`) and model checkpoints (`*.pt`) are not committed.
 
 | release | checkpoint |
 |---|---|
-| [`v1`](https://github.com/Feiyu-L1/COS30082-Group-12/releases/tag/v1) | Baseline 2 v1 (initial model) |
+| [`b1-final`](https://github.com/Feiyu-L1/COS30082-Group-12/releases/tag/b1-final) | Baseline 1, crop and disease networks |
+| [`b2-final`](https://github.com/Feiyu-L1/COS30082-Group-12/releases/tag/b2-final) | Baseline 2 final (R1, epoch 12) and the previous checkpoint |
 | [`vl-v4a.2-final`](https://github.com/Feiyu-L1/COS30082-Group-12/releases/tag/vl-v4a.2-final) | Proposed approach, final version v4a.2 (no unseen bias) |
-| [`vl-v4a.2`](https://github.com/Feiyu-L1/COS30082-Group-12/releases/tag/vl-v4a.2) | Proposed approach, earlier v4a.2 checkpoint with an unseen bias (superseded) |
 
 ## User interfaces
 
