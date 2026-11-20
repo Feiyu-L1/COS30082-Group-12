@@ -36,7 +36,7 @@ Baseline 1, Baseline 2 R1 and the alternative approach under the robustness test
 and not used.
 
 Under the shifts the proposed method keeps the highest HM@1 (strong severity, mean over the 8 shifts: 23.2
-vs 9.2, 7.2 and 4.2) and loses the smallest share of its clean HM@1 (13% vs 30–44%).
+vs 9.2, 7.2 and 4.2) and loses the smallest share of its clean HM@1 (13% vs 30–43%).
 
 The robustness test uses 256 px copies of the test images (short side 256, JPEG quality 95). On these
 copies Baseline 1 scores clean seen 68.0, unseen 8.6, HM@1 15.2, a little below its reported numbers on the
