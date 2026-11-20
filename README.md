@@ -66,3 +66,15 @@ Datasets (`data/`) and model checkpoints (`*.pt`, `*.pth`) are not committed.
 Both UIs (Gradio) take a leaf image and show the Top-5 crop–disease predictions, the crop and disease
 predictions, and matching training images: `baseline2_multitask/app/` (Baseline 2) and
 `new_approach_vl/app/app.py` (proposed approach).
+
+`new_approach_vl/app/app.py` also has a **Compare models** tab: it runs one image through all four
+models (proposed approach, Baseline 1, Baseline 2, alternative approach) and shows each model's Top-1
+and Top-5 side by side. Give the other checkpoints with `--b1-crop`, `--b1-disease`, `--b2` and `--alt`
+(see `python app/app.py -h`), or put them at the default paths below, inside `new_approach_vl/`.
+A model whose checkpoint is missing is shown as not loaded.
+
+| model | default path | download from release |
+|---|---|---|
+| Baseline 1 | `checkpoints/b1/crop_model.pth`, `checkpoints/b1/disease_model.pth` | [`b1-final`](https://github.com/Feiyu-L1/COS30082-Group-12/releases/tag/b1-final) |
+| Baseline 2 | `checkpoints/b2/best.pt` (save `b2_r1_ep12_15ep_selseen.pt` under this name) | [`b2-final`](https://github.com/Feiyu-L1/COS30082-Group-12/releases/tag/b2-final) |
+| Alternative approach | `checkpoints/alt/best.pt` (save `member_c_model.pt` under this name) | [`alt-final`](https://github.com/Feiyu-L1/COS30082-Group-12/releases/tag/alt-final) |
