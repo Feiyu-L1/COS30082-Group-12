@@ -26,7 +26,7 @@ selects its checkpoint on the test set:
 
 | folder | method | entry point |
 |---|---|---|
-| [`baseline1_convnextv2/`](baseline1_convnextv2/) | **Baseline 1** — two independent CNNs (ConvNeXt V2-Tiny), one for the crop and one for the disease; composition score = log p(crop) + log p(disease) | `baseline1_convnextv2_colab.ipynb` (Google Colab, T4 GPU); results in `outputs_v2/` |
+| [`baseline1_convnextv2/`](baseline1_convnextv2/) | **Baseline 1** — two independent CNNs (ConvNeXt V2-Tiny), one for the crop and one for the disease; composition score = log p(crop) + log p(disease) | `baseline1_convnextv2_colab.ipynb` (Google Colab, T4 GPU); training curves in `outputs_v2b/`, test results in `outputs_v2b/results.json` |
 | [`baseline2_multitask/`](baseline2_multitask/) | **Baseline 2** — one ConvNeXt V2-Tiny backbone with a crop head and a disease head (multi-task); final version R1 (MixUp/CutMix, 15 epochs, raw scores) | `baseline2.ipynb`, `results_summary.ipynb`; see its README |
 | [`member_c_visual_composition/`](member_c_visual_composition/) | **Alternative approach** (not selected) — ConvNeXt V2-Tiny with separate crop and disease classifiers; a supervised contrastive loss was tested and not kept | `train.py --config control.json`; see its README |
 | [`new_approach_vl/`](new_approach_vl/) | **Proposed approach** — vision-language composition embedding: each composition is a vector composed from frozen CLIP text vectors of the crop name and the disease descriptions, matched to a ConvNeXt V2-Tiny image vector; unseen compositions get their vectors from text alone. Final version v4a.2 | `vl.ipynb` (self-contained); UI `app/app.py` |
@@ -38,7 +38,7 @@ All methods with no unseen bias (b = 0): every composition is scored as the mode
 
 | method | seen comp@1 | unseen comp@1 | HM@1 | HM@5 |
 |---|---|---|---|---|
-| Baseline 1 | 69.3 | 9.7 | 17.09 | 57.15 |
+| Baseline 1 | 69.0 | 9.9 | 17.28 | 53.49 |
 | Baseline 2 (R1) | 72.4 | 3.9 | 7.34 | 40.90 |
 | Alternative | 72.2 | 5.5 | 10.14 | 42.38 |
 | Proposed (v4a.2) | **71.7** | **16.4** | **26.74** | **70.76** |
